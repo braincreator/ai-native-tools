@@ -71,11 +71,11 @@ The input-size property: characters (bytes) for the same poster in design TOML, 
 
 ## Tasks
 
-- [ ] **Task 1:** The plan file (this file).
-- [ ] **Task 2:** The generator script and the fixture; `artboard lint` prints `ok` on it and `inspect` counts 200 items. Gate: both proven by command output recorded in the commit message.
-- [ ] **Task 3:** The two in-process benches and the two shell benches; `Cargo.toml` bench entries. Gate: `cargo bench -p artboard --bench lint_200 --bench svg_200` and both shell scripts print their lines (numbers untrusted under load — report only).
-- [ ] **Task 4:** `crates/artboard/tests/results_files.rs` with a committed placeholder-free design: the test fails with a clear message until the results file exists (the same way reel's does). Gate: `cargo test -p artboard --test results_files` — expected to fail until Task 6 commits the file; committed together with it or reordered so `cargo test --workspace` never sees the gap.
-- [ ] **Task 5:** The analog comparisons in the scratch directory; commit `benches/analogs/artboard/` with the inputs and REPRO.md.
-- [ ] **Task 6:** The low-load measurement window: poll `uptime` until the 1-minute load is below 8, run the whole suite once, poll again; if both readings are below 8, write the results file and commit it with the enforcement test. If the machine does not quiet within 45 minutes of polling, commit no file and report that.
-- [ ] **Task 7:** README tables; agent-card budget line; the `tools/list` number quoted from the test.
-- [ ] **Task 8:** All gates: `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings` (plain and with `--features artboard/mcp`), `cargo test --workspace`, `cargo deny check`, `sh scripts/wasm-check.sh`, `sh scripts/features.sh`. `REPORT.md` in the worktree root, not committed.
+- [x] **Task 1:** The plan file (this file).
+- [x] **Task 2:** The generator script and the fixture; `artboard lint` prints `ok` on it and `inspect` counts 200 items. Gate: both proven by command output recorded in the commit message.
+- [x] **Task 3:** The two in-process benches and the two shell benches; `Cargo.toml` bench entries. Gate: `cargo bench -p artboard --bench lint_200 --bench svg_200` and both shell scripts print their lines (numbers untrusted under load — report only).
+- [x] **Task 4:** `crates/artboard/tests/results_files.rs` with a committed placeholder-free design: the test fails with a clear message until the results file exists (the same way reel's does). Gate: `cargo test -p artboard --test results_files` — expected to fail until Task 6 commits the file; committed together with it or reordered so `cargo test --workspace` never sees the gap.
+- [x] **Task 5:** The analog comparisons in the scratch directory; commit `benches/analogs/artboard/` with the inputs and REPRO.md.
+- [x] **Task 6:** The low-load measurement window: poll `uptime` until the 1-minute load is below 8, run the whole suite once, poll again; if both readings are below 8, write the results file and commit it with the enforcement test. If the machine does not quiet within 45 minutes of polling, commit no file and report that.
+- [x] **Task 7:** README tables; agent-card budget line; the `tools/list` number quoted from the test.
+- [x] **Task 8:** All gates: `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings` (plain and with `--features artboard/mcp`), `cargo test --workspace`, `cargo deny check`, `sh scripts/wasm-check.sh`, `sh scripts/features.sh`. `REPORT.md` in the worktree root, not committed.
