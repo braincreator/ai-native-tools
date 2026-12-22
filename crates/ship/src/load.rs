@@ -28,6 +28,8 @@ pub fn one_minute_load(runner: &mut dyn Runner, cwd: &Path) -> Option<f64> {
     }
     #[cfg(target_os = "linux")]
     {
+        // `/proc/loadavg` is read directly: no command to run, no directory.
+        let _ = (runner, cwd);
         let text = std::fs::read_to_string("/proc/loadavg").ok()?;
         parse_proc_loadavg(&text)
     }
