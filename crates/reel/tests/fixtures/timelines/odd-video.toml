@@ -1,0 +1,17 @@
+[output]
+width = 321
+height = 180
+fps = 10
+
+[[scenes]]
+id = "intro"
+duration = 1.0
+background = "#0f1116"
+
+  [[scenes.items]]
+  type = "rect"
+  x = 10
+  y = 10
+  w = 100
+  h = 50
+  fill = "#ffffff"

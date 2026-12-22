@@ -47,6 +47,27 @@ pub struct ContactSheetResult {
     pub tiles: usize,
 }
 
+/// What `reel render` reports: where the MP4 went, the frame grid it was
+/// written on, and how the scenes were served from the segment cache.
+#[derive(Debug, Clone, serde::Serialize, schemars::JsonSchema)]
+pub struct RenderResult {
+    pub path: String,
+    pub width: u32,
+    pub height: u32,
+    pub fps: u32,
+    /// The length of the encoded video: the frame count over the frame
+    /// rate, which equals the timeline's length whenever the duration lands
+    /// on the frame grid.
+    pub duration: f64,
+    /// How many frames the video holds: `round(duration × fps)` from the
+    /// timeline, never fewer than one.
+    pub frames: u64,
+    /// How many scenes' segments came from the cache.
+    pub cached: usize,
+    /// How many scenes' segments were encoded by this render.
+    pub encoded: usize,
+}
+
 /// The JSON Schema of the result of `reel validate`.
 pub fn validate_result_schema() -> serde_json::Value {
     schemars::schema_for!(ValidateResult).to_value()
@@ -60,6 +81,11 @@ pub fn frame_result_schema() -> serde_json::Value {
 /// The JSON Schema of the result of `reel contact-sheet`.
 pub fn contact_sheet_result_schema() -> serde_json::Value {
     schemars::schema_for!(ContactSheetResult).to_value()
+}
+
+/// The JSON Schema of the result of `reel render`.
+pub fn render_result_schema() -> serde_json::Value {
+    schemars::schema_for!(RenderResult).to_value()
 }
 
 #[cfg(test)]

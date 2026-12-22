@@ -1,0 +1,63 @@
+[output]
+width = 320
+height = 180
+fps = 10
+
+[fonts]
+sans = "../fonts/Inter.ttf"
+
+[palette]
+ink = "#f0f0f5"
+accent = [30, 144, 255]
+
+[animations.fade_in]
+keys = [{ t = 0.0, opacity = 0.0 }, { t = 0.5, opacity = 1.0, ease = "out_cubic" }]
+
+[[scenes]]
+id = "intro"
+duration = 1.5
+background = "#0f1116"
+
+  [[scenes.items]]
+  type = "text"
+  text = "reel render"
+  font = "sans"
+  size = 32
+  color = "ink"
+  x = "50%"
+  y = "40%"
+  anchor = "center"
+  animate = "fade_in"
+
+  [[scenes.items]]
+  type = "rect"
+  x = 60
+  y = 110
+  w = 200
+  h = 24
+  radius = 12
+  fill = "accent"
+
+  [[scenes.items.keys]]
+  t = 0.0
+  w = 0
+
+  [[scenes.items.keys]]
+  t = 1.0
+  w = 200
+  ease = "out_cubic"
+
+[[scenes]]
+id = "outro"
+duration = 1.0
+background = "#141821"
+
+  [[scenes.items]]
+  type = "text"
+  text = "done"
+  font = "sans"
+  size = 48
+  color = "ink"
+  x = "50%"
+  y = "50%"
+  anchor = "center"

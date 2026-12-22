@@ -14,7 +14,8 @@ use reel_core::raster::{font_family_name, image_size};
 use reel_core::raw::{RawBackground, RawContainer, RawImage, RawItem, RawTimeline};
 use reel_core::resolved::{Background, Item, Timeline, resolve};
 use reel_core::{
-    CacheSizes, ContactSheetResult, FrameResult, Pixmap, Renderer, ValidateResult, png, validate,
+    CacheSizes, ContactSheetResult, FrameResult, Pixmap, RenderResult, Renderer, ValidateResult,
+    png, validate,
 };
 
 /// The arguments of `reel frame` after parsing: values only, no flags.
@@ -53,6 +54,7 @@ pub enum SchemaKind {
     Validate,
     Frame,
     Sheet,
+    Render,
 }
 
 // ---- the rules `--scale` and `--per-scene` apply, shared by both callers ----
@@ -442,6 +444,332 @@ pub fn render_contact_sheet_full(
     ))
 }
 
+/// The arguments of `reel render` after parsing: values only, no flags.
+pub struct RenderCommand {
+    /// The timeline file.
+    pub path: String,
+    /// Where the MP4 goes.
+    pub out: String,
+    /// Whether an existing file may be overwritten.
+    pub force: bool,
+}
+
+/// The `--out` of `render`, which the command needs: the video is too dear
+/// to write wherever a default points. Missing is its own `INPUT_TYPE`, the
+/// way missing `--at` is on `frame`.
+pub fn parse_out_str(given: Option<&str>, timeline_file: &str) -> Result<String, ErrorList> {
+    given.map(str::to_owned).ok_or_else(|| {
+        ErrorList::one(
+            ContractError::new(
+                "INPUT_TYPE",
+                "render needs the file to write: pass --out <file.mp4>".to_owned(),
+                "choose a path for the video, such as --out video.mp4",
+            )
+            .at(Location {
+                file: timeline_file.to_owned(),
+                line: 1,
+                column: 1,
+            }),
+        )
+    })
+}
+
+/// `reel render`: every frame of every scene planned and rasterized by the
+/// core, streamed as raw pixels to FFmpeg, the per-scene segments cached by
+/// content hash, and the output assembled from them. The encoder adapter
+/// lives in [`crate::video`]; this is the pipeline around it.
+pub fn render_timeline(args: &RenderCommand) -> ContractResult<RenderResult> {
+    let timeline_file = args.path.clone();
+
+    // The environment first: a machine without ffmpeg learns it at once,
+    // before any parsing.
+    let ffmpeg = crate::video::find_ffmpeg()?;
+
+    let loaded = load(&args.path)?;
+    // The full validation of the assets a render needs — fonts readable,
+    // images decodable — happens when the renderer is built; the workers
+    // later rebuild their own renderers from the same bytes.
+    let validator = build_renderer(&loaded, &args.path)?;
+    drop(validator);
+
+    let Loaded {
+        raw,
+        timeline,
+        text,
+        fonts,
+        images,
+    } = loaded;
+
+    // H.264 in yuv420p needs even dimensions; a PNG frame may be odd, a
+    // video may not (design section 10, stage 4).
+    let (width, height, fps) = (
+        timeline.output.width,
+        timeline.output.height,
+        timeline.output.fps,
+    );
+    if width % 2 == 1 || height % 2 == 1 {
+        let odd = if width % 2 == 1 { width } else { height };
+        let which = if width % 2 == 1 { "width" } else { "height" };
+        return Err(ErrorList::one(
+            ContractError::new(
+                "INPUT_OUTPUT",
+                format!("video is {width}x{height}; {which} {odd} is odd, and H.264 in yuv420p needs even dimensions"),
+                "use even pixel sizes in [output]; a PNG frame may be odd, a video may not",
+            )
+            .at(output_location(&text, &timeline_file, &format!("{which} {odd}"))),
+        ));
+    }
+
+    ensure_output_absent(&args.out, args.force, &timeline_file)?;
+
+    // The schedule: one slot per frame of the whole video, each with its
+    // scene. The runs are the segments: contiguous frames of one scene.
+    let slots: Vec<reel_core::FrameSlot> = reel_core::Frames::new(&timeline).collect();
+    let mut runs: Vec<(usize, usize, usize)> = Vec::new();
+    for (position, slot) in slots.iter().enumerate() {
+        match runs.last_mut() {
+            Some((scene, _, count)) if *scene == slot.scene => *count += 1,
+            _ => runs.push((slot.scene, position, 1)),
+        }
+    }
+
+    // The bytes the cache keys hash and the workers render from: every font
+    // file read once, every image already in memory from `load`.
+    let font_bytes: Vec<(String, Vec<u8>)> = fonts
+        .iter()
+        .map(|(name, path)| {
+            let bytes = std::fs::read(path).map_err(|error| {
+                ErrorList::one(
+                    ContractError::new(
+                        "INPUT_FONT_MISSING",
+                        format!("font \"{name}\" cannot be read: {error}"),
+                        "check that the file exists and can be read",
+                    )
+                    .at(font_location(&text, &timeline_file, name)),
+                )
+            })?;
+            Ok((name.clone(), bytes))
+        })
+        .collect::<Result<Vec<_>, ErrorList>>()?;
+    let image_bytes: Vec<(String, Vec<u8>)> = images
+        .iter()
+        .map(|image| (image.source.clone(), image.bytes.clone()))
+        .collect();
+    let fonts_by_name: std::collections::HashMap<&str, &Vec<u8>> = font_bytes
+        .iter()
+        .map(|(name, bytes)| (name.as_str(), bytes))
+        .collect();
+    let images_by_path: std::collections::HashMap<&str, &Vec<u8>> = image_bytes
+        .iter()
+        .map(|(path, bytes)| (path.as_str(), bytes))
+        .collect();
+
+    let settings = crate::video::EncoderSettings {
+        width,
+        height,
+        fps,
+        threads: crate::video::encoder_threads(),
+    };
+    let label = settings.label();
+    let cache = crate::cache::SegmentCache::new();
+
+    // One job per run, keyed by everything that affects its pixels. A key
+    // already stored is a scene the render skips entirely.
+    let mut jobs = Vec::with_capacity(runs.len());
+    let mut cached_scenes = 0usize;
+    for &(scene_index, first, count) in &runs {
+        let scene = &timeline.scenes[scene_index];
+        let scene_fonts = referenced_fonts(scene, &fonts_by_name);
+        let scene_images = referenced_images(scene, &images_by_path);
+        let key = crate::cache::SegmentKey {
+            settings: &label,
+            scale: 1.0,
+            width,
+            height,
+            fps,
+            first_frame: first as u64,
+            frames: count as u64,
+            raw: &raw,
+            scene_index,
+            fonts: &scene_fonts,
+            images: &scene_images,
+        }
+        .hex();
+        let cached = cache.contains(&key);
+        if cached {
+            cached_scenes += 1;
+        }
+        jobs.push(crate::video::SegmentJob {
+            scene: scene_index,
+            first,
+            count,
+            key,
+            cached,
+        });
+    }
+
+    // The pixel sizes the planner asks for while the measurer borrows the
+    // workers' renderers: one snapshot, the way `frame` takes it.
+    let sizes = reel_core::CacheSizes::new(
+        image_bytes
+            .iter()
+            .filter_map(|(source, bytes)| image_size(bytes).map(|size| (source.clone(), size)))
+            .collect(),
+    );
+
+    let context = crate::video::RenderContext {
+        timeline: &timeline,
+        slots: &slots,
+        fonts: &font_bytes,
+        images: &image_bytes,
+        sizes: &sizes,
+    };
+    let segments = crate::video::encode_segments(
+        &ffmpeg,
+        &settings,
+        &context,
+        &jobs,
+        &cache,
+        &std::env::temp_dir(),
+        crate::video::render_threads(),
+    )
+    .map_err(|error| encode_error(error, &text, &timeline_file))?;
+
+    crate::video::concat(
+        &ffmpeg,
+        &segments,
+        Path::new(&args.out),
+        &std::env::temp_dir(),
+    )
+    .map_err(|errors| {
+        let mut errors = errors;
+        for error in &mut errors.0 {
+            error.location = Some(Location {
+                file: timeline_file.clone(),
+                line: 1,
+                column: 1,
+            });
+        }
+        errors
+    })?;
+
+    Ok(RenderResult {
+        path: args.out.clone(),
+        width,
+        height,
+        fps,
+        duration: slots.len() as f64 / f64::from(fps),
+        frames: slots.len() as u64,
+        cached: cached_scenes,
+        encoded: runs.len() - cached_scenes,
+    })
+}
+
+/// The fonts one scene references, with their bytes, in name order: what
+/// the scene's pixels depend on, for the cache key.
+fn referenced_fonts(
+    scene: &reel_core::Scene,
+    fonts_by_name: &std::collections::HashMap<&str, &Vec<u8>>,
+) -> Vec<(String, Vec<u8>)> {
+    let mut names = std::collections::BTreeSet::new();
+    font_names(&scene.items, &mut names);
+    names
+        .into_iter()
+        .filter_map(|name| {
+            fonts_by_name
+                .get(name.as_str())
+                .map(|bytes| (name, (*bytes).clone()))
+        })
+        .collect()
+}
+
+fn font_names(items: &[Item], into: &mut std::collections::BTreeSet<String>) {
+    for item in items {
+        match item {
+            Item::Text(text) => {
+                into.insert(text.font.clone());
+                into.extend(text.fallback.iter().cloned());
+            }
+            Item::Container(container) => font_names(&container.items, into),
+            _ => {}
+        }
+    }
+}
+
+/// The images one scene references, with their bytes, in path order: the
+/// scene's background and its image items, the children of containers
+/// included.
+fn referenced_images(
+    scene: &reel_core::Scene,
+    images_by_path: &std::collections::HashMap<&str, &Vec<u8>>,
+) -> Vec<(String, Vec<u8>)> {
+    let mut paths = std::collections::BTreeSet::new();
+    if let Some(Background::Image { path, .. }) = &scene.background {
+        paths.insert(path.clone());
+    }
+    image_paths(&scene.items, &mut paths);
+    paths
+        .into_iter()
+        .filter_map(|path| {
+            images_by_path
+                .get(path.as_str())
+                .map(|bytes| (path, (*bytes).clone()))
+        })
+        .collect()
+}
+
+fn image_paths(items: &[Item], into: &mut std::collections::BTreeSet<String>) {
+    for item in items {
+        match item {
+            Item::Image(image) => {
+                into.insert(image.path.clone());
+            }
+            Item::Container(container) => image_paths(&container.items, into),
+            _ => {}
+        }
+    }
+}
+
+/// The contract errors an encode can end in: a frame the planner could not
+/// lay out is the container's `INPUT_LAYOUT`, found in the timeline the way
+/// `frame` finds it; the encoder's own words are a `TOOL_ENCODE`; a render
+/// thread that stopped without either is a tool failure.
+fn encode_error(error: crate::video::EncodeError, text: &str, timeline_file: &str) -> ErrorList {
+    let at = Location {
+        file: timeline_file.to_owned(),
+        line: 1,
+        column: 1,
+    };
+    match error {
+        crate::video::EncodeError::Layout(layout) => {
+            let message = layout.message.clone();
+            ErrorList::one(
+                ContractError::new("INPUT_LAYOUT", layout.message, layout.hint).at(item_location(
+                    text,
+                    timeline_file,
+                    &message,
+                )),
+            )
+        }
+        crate::video::EncodeError::Encoder(reason) => ErrorList::one(
+            ContractError::new(
+                "TOOL_ENCODE",
+                reason,
+                "check that ffmpeg runs and the disk has space, then render again",
+            )
+            .at(at),
+        ),
+        crate::video::EncodeError::Threads(reason) => ErrorList::one(
+            ContractError::new(
+                "TOOL_FAILED",
+                format!("the render stopped before every frame was ready: {reason}"),
+                "this is a bug in the tool; report it to the maintainers",
+            )
+            .at(at),
+        ),
+    }
+}
+
 /// `reel schema`: the JSON Schema of the timeline, or of a command's result.
 pub fn schema_command(kind: SchemaKind) -> ContractResult<serde_json::Value> {
     Ok(match kind {
@@ -449,6 +777,7 @@ pub fn schema_command(kind: SchemaKind) -> ContractResult<serde_json::Value> {
         SchemaKind::Validate => reel_core::validate_result_schema(),
         SchemaKind::Frame => reel_core::frame_result_schema(),
         SchemaKind::Sheet => reel_core::contact_sheet_result_schema(),
+        SchemaKind::Render => reel_core::render_result_schema(),
     })
 }
 
@@ -529,10 +858,12 @@ struct ImageFile {
     bytes: Vec<u8>,
 }
 
-/// What loading yields: the timeline, its text (so a planning error can be
+/// What loading yields: the timeline, the raw model it was parsed from (the
+/// segment cache keys hash its tables), its text (so a planning error can be
 /// located later), the font files that passed detection as `(name, path)`
 /// pairs, and the image files named by the scenes.
 struct Loaded {
+    raw: reel_core::raw::RawTimeline,
     timeline: Timeline,
     text: String,
     fonts: Vec<(String, String)>,
@@ -647,6 +978,7 @@ fn load(path: &str) -> Result<Loaded, ErrorList> {
     let timeline = timeline.expect("no errors means resolve succeeded");
     validate(&timeline).map_err(|failed| locate(failed, &text, path))?;
     Ok(Loaded {
+        raw,
         timeline,
         text,
         fonts,

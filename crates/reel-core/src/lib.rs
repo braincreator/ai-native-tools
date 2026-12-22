@@ -44,8 +44,9 @@ pub use resolved::{
     Axis, Background, Container, Fill, Item, Motion, Rect, Scene, Stroke, Text, Timeline,
 };
 pub use schema::{
-    ContactSheetResult, FrameResult, SceneInfo, ValidateResult, contact_sheet_result_schema,
-    frame_result_schema, timeline_schema, validate_result_schema,
+    ContactSheetResult, FrameResult, RenderResult, SceneInfo, ValidateResult,
+    contact_sheet_result_schema, frame_result_schema, render_result_schema, timeline_schema,
+    validate_result_schema,
 };
 // The pixmap type the render and encode stages pass around, nameable by the
 // adapters without a tiny-skia dependency of their own.

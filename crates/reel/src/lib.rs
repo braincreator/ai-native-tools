@@ -7,6 +7,7 @@ pub mod agent_card;
 pub mod cache;
 pub mod commands;
 pub mod sha256;
+pub mod video;
 
 #[cfg(feature = "mcp")]
 pub mod mcp;

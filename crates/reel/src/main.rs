@@ -15,7 +15,8 @@ use agent_contract::error::ContractResult;
 use agent_contract::exit::Exit;
 use reel::agent_card::AGENT_CARD;
 use reel::commands::{
-    self, FrameCommand, SchemaKind, SheetCommand, parse_at_str, parse_per_scene_str, parse_scale,
+    self, FrameCommand, RenderCommand, SchemaKind, SheetCommand, parse_at_str, parse_out_str,
+    parse_per_scene_str, parse_scale,
 };
 
 const USAGE: &str = "\
@@ -31,9 +32,14 @@ Commands:
       Render a grid of frames, n per scene, evenly spaced, each labelled
       with its scene and time; n is from 1 to 12, the default 3, and the
       default output is reel-sheet.png in the current directory
-  schema [--validate | --frame | --sheet]
+  render <timeline> --out <file.mp4> [--force]
+      Render the whole timeline to an H.264 MP4; needs ffmpeg on the PATH.
+      The frames go to the encoder in parallel and in order, and every
+      scene's segment is cached under its content hash, so an edit to one
+      scene re-renders only that scene
+  schema [--validate | --frame | --sheet | --render]
       Print the JSON Schema of the timeline, or of the result of
-      validate, frame or contact-sheet
+      validate, frame, contact-sheet or render
   --agent-card
       Print the agent card: when to use reel, the commands that cover
       most cases, the mistakes to avoid, and how to get a schema
@@ -80,6 +86,27 @@ fn main() {
                 &mut stderr,
                 || sheet_command(&sheet),
                 |result: &reel_core::ContactSheetResult| result.path.clone(),
+            ),
+            None => rejected(&mut stderr),
+        },
+        Some("render") => match render_args(&args[1..]) {
+            Some(render) => run(
+                wants_json(&args),
+                started,
+                &mut stdout,
+                &mut stderr,
+                || render_command(&render),
+                |result: &reel_core::RenderResult| {
+                    format!(
+                        "rendered {} frames of {} s at {} fps to {} ({} scenes cached, {} encoded)",
+                        result.frames,
+                        result.duration,
+                        result.fps,
+                        result.path,
+                        result.cached,
+                        result.encoded
+                    )
+                },
             ),
             None => rejected(&mut stderr),
         },
@@ -191,6 +218,55 @@ fn frame_args(args: &[OsString]) -> Option<FrameArgs> {
     }
 }
 
+/// The parsed arguments of `render`. Every flag is at most once; `--out`
+/// takes a value, and the command needs one.
+struct RenderArgs {
+    path: String,
+    out: Option<String>,
+    force: bool,
+}
+
+fn render_args(args: &[OsString]) -> Option<RenderArgs> {
+    let mut render = RenderArgs {
+        path: String::new(),
+        out: None,
+        force: false,
+    };
+    let mut index = 0;
+    while index < args.len() {
+        let text = args[index].to_str()?;
+        index += 1;
+        match text {
+            JSON_FLAG => {}
+            "--force" if !render.force => render.force = true,
+            "--out" => {
+                let value = args.get(index)?;
+                // A value that reads as a flag is a mistake, not an
+                // argument; otherwise `--out --json` would silently swallow
+                // the flag.
+                if value.to_str().is_some_and(|text| text.starts_with("--")) {
+                    return None;
+                }
+                let value = value.to_str()?.to_owned();
+                index += 1;
+                if render.out.is_none() {
+                    render.out = Some(value);
+                } else {
+                    return None; // the flag was already given
+                }
+            }
+            text if text.starts_with('-') => return None,
+            text if render.path.is_empty() => render.path = text.to_owned(),
+            _ => return None, // a second positional argument
+        }
+    }
+    if render.path.is_empty() {
+        None
+    } else {
+        Some(render)
+    }
+}
+
 /// Which schema `reel schema` prints. The flags are mutually exclusive and
 /// each is at most once.
 enum SchemaFlag {
@@ -198,6 +274,7 @@ enum SchemaFlag {
     Validate,
     Frame,
     Sheet,
+    Render,
 }
 
 /// The parsed arguments of `contact-sheet`. Every flag is at most once;
@@ -272,6 +349,10 @@ fn schema_kind(args: &[OsString]) -> Option<SchemaFlag> {
                 kind = SchemaFlag::Sheet;
                 chosen = true;
             }
+            Some("--render") if !chosen => {
+                kind = SchemaFlag::Render;
+                chosen = true;
+            }
             _ => return None,
         }
     }
@@ -305,6 +386,17 @@ fn sheet_command(args: &SheetArgs) -> ContractResult<reel_core::ContactSheetResu
     })
 }
 
+/// `reel render` from the flags as written: the output path arrives as text
+/// and is checked here, then the shared command does the work.
+fn render_command(args: &RenderArgs) -> ContractResult<reel_core::RenderResult> {
+    let out = parse_out_str(args.out.as_deref(), &args.path)?;
+    commands::render_timeline(&RenderCommand {
+        path: args.path.clone(),
+        out,
+        force: args.force,
+    })
+}
+
 /// The text for a person: one line that says what the timeline holds.
 fn human_validate(result: &reel_core::ValidateResult) -> String {
     format!(
@@ -324,6 +416,7 @@ impl From<SchemaFlag> for SchemaKind {
             SchemaFlag::Validate => SchemaKind::Validate,
             SchemaFlag::Frame => SchemaKind::Frame,
             SchemaFlag::Sheet => SchemaKind::Sheet,
+            SchemaFlag::Render => SchemaKind::Render,
         }
     }
 }
