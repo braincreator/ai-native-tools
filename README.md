@@ -538,6 +538,8 @@ cargo deny check
 
 `ship check` runs these gates, plus the WASM check, in one command and records the logs; see [ship](#ship).
 
+CI runs the same gates on GitHub Actions (`.github/workflows/ci.yml`) and on GitVerse's hosted runner (`.gitverse/workflows/ci.yml`), with `scripts/ci-parity.sh` holding the two step lists to one source.
+
 ## Status
 
 Early. The shape of the envelope is versioned and will change only in a compatible way; the rest of the API may still change.

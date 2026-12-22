@@ -1,0 +1,181 @@
+# The GitVerse twin of .github/workflows/ci.yml: the same jobs running the
+# same commands — every non-Setup step calls a script from scripts/ shared
+# with the GitHub file, and scripts/ci-parity.sh (part of the check gate)
+# holds the two files to the same job list. Documented platform facts this
+# file relies on (https://gitverse.ru/docs/cicd/docs/runners/cloud-hosted,
+# https://gitverse.ru/docs/cicd/docs/workflow,
+# https://gitverse.ru/docs/cicd/manuals/caching,
+# https://gitverse.ru/docs/cicd/manuals/artifacts):
+# - the cloud runner label is ubuntu-latest, an isolated ubuntu-24.04
+#   container whose preinstalled tools are not documented — hence the
+#   rustup bootstrap in scripts/ci-ensure-rust.sh, which is a no-op when a
+#   toolchain is already present; the channel stays pinned by
+#   rust-toolchain.toml;
+# - a job is capped at 30 minutes (the default is 15), hence
+#   timeout-minutes: 30 everywhere;
+# - caching goes through actions/cache@v3 as in the docs; the step is
+#   continue-on-error so a missing cache service cannot fail the build;
+# - artifacts go through actions/upload-artifact@v4 (kept 30 days, 500 MB
+#   per account); the if-no-files-found input the GitHub file uses is not
+#   documented on GitVerse, so it is omitted here.
+# Setup steps (named Setup…) are the platform-specific part and are exempt
+# from the parity check.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Rust
+        run: sh scripts/ci-setup-rust.sh
+      - name: Setup cargo cache
+        uses: actions/cache@v3
+        continue-on-error: true
+        with:
+          path: |
+            ~/.cargo
+            target
+          key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            cargo-${{ runner.os }}-
+      - name: Setup FFmpeg
+        run: sh scripts/ci-setup-ffmpeg.sh
+      - name: Checks
+        run: sh scripts/ci-check.sh
+
+  # The golden frames are committed per platform (design 2); Linux has none
+  # committed, so the golden test skips with a notice there. This job renders
+  # the frames for its platform anyway and offers them as an artifact, ready
+  # to commit as the next platform's references. It needs no other job, so
+  # the artifact exists on every run, whether the tests pass or not.
+  golden-frames:
+    name: Golden frames
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Rust
+        run: sh scripts/ci-setup-rust.sh
+      - name: Setup cargo cache
+        uses: actions/cache@v3
+        continue-on-error: true
+        with:
+          path: |
+            ~/.cargo
+            target
+          key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            cargo-${{ runner.os }}-
+      - name: Golden frames of this platform
+        run: sh scripts/ci-golden.sh reel
+      - name: Upload golden frames
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-${{ runner.os }}-${{ runner.arch }}
+          path: crates/reel/tests/fixtures/golden/
+
+  # artboard's golden SVG and PNG, offered for committing the same way: a
+  # platform whose references are not committed skips the comparison, and
+  # this job renders its files anyway.
+  artboard-golden:
+    name: artboard golden frames
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Rust
+        run: sh scripts/ci-setup-rust.sh
+      - name: Setup cargo cache
+        uses: actions/cache@v3
+        continue-on-error: true
+        with:
+          path: |
+            ~/.cargo
+            target
+          key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            cargo-${{ runner.os }}-
+      - name: Golden frames of this platform
+        run: sh scripts/ci-golden.sh artboard
+      - name: Upload golden frames
+        uses: actions/upload-artifact@v4
+        with:
+          name: artboard-golden-${{ runner.os }}-${{ runner.arch }}
+          path: crates/artboard/tests/fixtures/golden/
+
+  # Every feature combination of brain-rt, as scripts/features.sh defines
+  # them: cargo check over all eight ast/onnx/daemon combinations, clippy and
+  # tests for the default and the all-features sets, tests per single
+  # feature. The sets that include `onnx` download the ONNX Runtime library
+  # from its vendor's CDN (ort-sys download-binaries) at build time, into a
+  # user-level cache outside the repository.
+  brain-rt-features:
+    name: brain-rt feature combinations
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Rust
+        run: sh scripts/ci-setup-rust.sh
+      - name: Setup cargo cache
+        uses: actions/cache@v3
+        continue-on-error: true
+        with:
+          path: |
+            ~/.cargo
+            target
+          key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            cargo-${{ runner.os }}-
+      - name: Feature combinations
+        run: sh scripts/features.sh
+
+  # The parity-declared twin of GitHub's EmbarkStudios/cargo-deny-action:
+  # a pinned cargo-deny is installed into the cached ~/.cargo and checks the
+  # same deny.toml policy.
+  supply-chain:
+    name: Supply chain
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Supply chain policy
+        run: sh scripts/ci-deny.sh
+
+  # reel-core must still build for the browser (reel design 12.6): the
+  # script checks it for wasm32-unknown-unknown with no features and with
+  # every feature the crate has. The wasm32 target comes with the toolchain
+  # setup.
+  wasm:
+    name: WASM build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Rust
+        run: sh scripts/ci-setup-rust.sh wasm32-unknown-unknown
+      - name: Setup cargo cache
+        uses: actions/cache@v3
+        continue-on-error: true
+        with:
+          path: |
+            ~/.cargo
+            target
+          key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            cargo-${{ runner.os }}-
+      - name: WASM check
+        run: sh scripts/wasm-check.sh
