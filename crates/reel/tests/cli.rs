@@ -1079,24 +1079,33 @@ fn an_edit_to_one_scene_leaves_the_other_cached() {
     if !needs_ffmpeg() {
         return;
     }
-    // Two renders of one timeline that differs from every other timeline
-    // this test has produced — the unique text keeps its keys fresh, so the
-    // first render re-encodes only the edited scene while the intro's
-    // segment stays cached, and the second render serves both scenes from
-    // the cache and gives the same bytes.
-    // The process id and the counter keep the text unique across runs:
-    // the same content is the same cache key, and a previous run's
-    // segments would serve this test's first render whole.
+    // A timeline that differs from every other timeline this test binary
+    // has produced — the unique text sits in the intro, so the intro's key
+    // is this test's own. The test seeds the cache itself (the base render)
+    // and depends on no other test's timing: the render after the edit to
+    // the outro re-encodes only the outro while the intro's segment comes
+    // from the cache, and the third render serves both scenes from the
+    // cache and gives the same bytes as the second.
     let unique = format!(
-        "done {}-{}",
+        "render {}-{}",
         std::process::id(),
         TEMP_FILES.fetch_add(1, Ordering::Relaxed)
     );
-    let edited = video_timeline_in("edited", &|text| {
-        *text = text
-            .replace("background = \"#141821\"", "background = \"#1a1f2a\"")
-            .replace("text = \"done\"", &format!("text = \"{unique}\""));
+    let base = video_timeline_in("edit-base", &|text| {
+        *text = text.replace("text = \"reel render\"", &format!("text = \"{unique}\""));
     });
+    let edited = video_timeline_in("edit-changed", &|text| {
+        *text = text
+            .replace("text = \"reel render\"", &format!("text = \"{unique}\""))
+            .replace("background = \"#141821\"", "background = \"#1a1f2a\"")
+            .replace("text = \"done\"", &format!("text = \"done {unique}\""));
+    });
+    let base = base.to_str().unwrap();
+    let seed = TempMp4::new("render-edit-seed");
+    let (code, out_text, _) = reel(&["render", base, "--out", seed.as_str(), "--json"]);
+    assert_eq!(code, Some(0), "{out_text}");
+    // The outro's segment may already sit in the cache from another test;
+    // what matters is that this test's own intro is cached from here on.
     let edited = edited.to_str().unwrap();
     let first = TempMp4::new("render-edit-1");
     let second = TempMp4::new("render-edit-2");

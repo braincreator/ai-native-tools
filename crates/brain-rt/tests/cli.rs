@@ -31,7 +31,12 @@ fn brain_rt_stdin(args: &[&str], input: &str) -> (Option<i32>, String, String) {
         .expect("brain-rt runs");
     {
         let mut stdin = child.stdin.take().unwrap();
-        stdin.write_all(input.as_bytes()).unwrap();
+        // A program that fails early exits before reading all of its
+        // input; the writer then sees a broken pipe, which is the child's
+        // answer to report below, not this helper's failure.
+        if let Err(error) = stdin.write_all(input.as_bytes()) {
+            assert_eq!(error.kind(), std::io::ErrorKind::BrokenPipe, "{error}");
+        }
     } // dropped: EOF for the reader
     let output = child.wait_with_output().unwrap();
     (
