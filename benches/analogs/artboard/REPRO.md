@@ -50,8 +50,12 @@ sh crates/artboard/benches/png_e2e.sh
 # (tools/list characters: asserted by crates/artboard/tests/mcp.rs, which
 #  the results file quotes)
 
-# the poster, end to end, per contender, plus the determinism check
+# the poster, end to end, per contender, plus the determinism check.
+# `artboard` produces the SVG (against satori and Typst, which also
+# produce SVG); `artboard-png` produces the canvas-size PNG (against
+# resvg, which renders the hand-written SVG to PNG).
 sh benches/analogs/artboard/poster-e2e.sh artboard
+sh benches/analogs/artboard/poster-e2e.sh artboard-png
 SATORI_NODE_MODULES=<scratch>/node_modules \
   sh benches/analogs/artboard/poster-e2e.sh satori
 RESVG=<prefix>/bin/resvg sh benches/analogs/artboard/poster-e2e.sh resvg

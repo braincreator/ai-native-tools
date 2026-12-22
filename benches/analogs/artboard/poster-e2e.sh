@@ -51,6 +51,17 @@ case "$CONTENDER" in
             crates/artboard/tests/fixtures/designs/poster.toml \
             --frame poster --force --out
         ;;
+    artboard-png)
+        # The resvg comparison's tool side: the same poster as a PNG at the
+        # canvas size, which is what resvg produces from the hand SVG.
+        [ -x target/release/artboard ] || {
+            echo "no release binary at target/release/artboard; run: cargo build --release -p artboard" >&2
+            exit 1
+        }
+        EXT=png
+        set -- target/release/artboard png \
+            crates/artboard/tests/fixtures/designs/poster.toml --force --out
+        ;;
     satori)
         NODE_MODULES="${SATORI_NODE_MODULES:?set SATORI_NODE_MODULES to the scratch node_modules directory of the npm install satori project}"
         EXT=svg
@@ -69,7 +80,7 @@ case "$CONTENDER" in
             benches/analogs/artboard/poster.typ
         ;;
     *)
-        echo "usage: $0 artboard|satori|resvg|typst" >&2
+        echo "usage: $0 artboard|artboard-png|satori|resvg|typst" >&2
         exit 2
         ;;
 esac
