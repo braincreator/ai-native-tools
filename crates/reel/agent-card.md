@@ -1,6 +1,6 @@
 ---
 name: reel
-description: Render video from a declarative timeline file (TOML) — validate a timeline, preview one frame, or draw a labelled contact sheet.
+description: Render video from a declarative timeline file (TOML) — validate a timeline, preview one frame, draw a labelled contact sheet, or render an MP4.
 ---
 
 # reel: timeline-as-code video
@@ -10,7 +10,8 @@ Write a timeline TOML (`[output]` size and fps; `[fonts]`, `[palette]`; `[[scene
 - `reel validate timeline.toml --json` — every rule at once; the envelope lists scenes with start and duration, or errors with code, line and hint.
 - `reel frame timeline.toml --at 1.5 --scale 0.25` — one frame as a PNG; `--scale` is the cheap look.
 - `reel contact-sheet timeline.toml --scale 0.25` — the whole video as one labelled grid.
-- `reel schema` — JSON Schema of the timeline file (`--validate`, `--frame`, `--sheet` for the results).
+- `reel render timeline.toml --out video.mp4` — the timeline as H.264 (needs ffmpeg); an edit re-renders only the changed scene.
+- `reel schema` — JSON Schema of the timeline file (`--validate`, `--frame`, `--sheet`, `--render` for the results).
 
 Mistakes agents make most:
 

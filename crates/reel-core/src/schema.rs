@@ -300,9 +300,17 @@ duration = 3.0
         for name in ["path", "width", "height", "tiles"] {
             assert!(sheet_properties.contains_key(name), "missing {name}");
         }
+        let render = render_result_schema();
+        let render_properties = render["properties"].as_object().unwrap();
+        for name in [
+            "path", "width", "height", "fps", "duration", "frames", "cached", "encoded",
+        ] {
+            assert!(render_properties.contains_key(name), "missing {name}");
+        }
         assert_eq!(validate_result_schema(), validate_result_schema());
         assert_eq!(frame_result_schema(), frame_result_schema());
         assert_eq!(contact_sheet_result_schema(), contact_sheet_result_schema());
+        assert_eq!(render_result_schema(), render_result_schema());
     }
 
     #[test]
