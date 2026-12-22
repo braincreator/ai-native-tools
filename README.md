@@ -1,3 +1,9 @@
+# ai-native-tools
+
+[![CI](https://gitverse.ru/api/repos/BrainCreator/ai-native-tools/actions/workflows/ci.yml/badge.svg?branch=main)](https://gitverse.ru/BrainCreator/ai-native-tools/cicd?workflow=ci.yml&workflowName=CI)
+
+AI-native tools for agents, in Rust: headless, small, fast, with one JSON contract and the same abilities from a library, the command line and MCP. The sections below describe each tool.
+
 # agent-contract
 
 The shared contract for tools in this workspace that are driven by AI agents.
