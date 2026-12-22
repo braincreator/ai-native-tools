@@ -11,6 +11,33 @@ Every tool built on it behaves the same way, whether it is used as a library, fr
 - **Deterministic.** The same input gives the same `result`, on every machine.
 - **Headless.** No prompts, no terminal required.
 
+## Showcase
+
+One timeline, `examples/reel/showcase.toml`, introduces every tool in this
+repository in a 55-second video, and every number it puts on screen is a
+number from the committed results files under `benches/results/`, with the
+measurement's conditions on the same card:
+
+![The reel scene of the showcase: reel's measured numbers against their budgets](examples/reel/stills/reel.png)
+
+The video ([examples/reel/showcase.mp4](examples/reel/showcase.mp4), 1.45 MB)
+and a labelled contact sheet
+([examples/reel/showcase-sheet.png](examples/reel/showcase-sheet.png)) are
+committed; so are full-size stills under `examples/reel/stills/`, and
+[examples/reel/README.md](examples/reel/README.md) records the render times
+with the machine's load readings. Build `reel` and run it yourself:
+
+```sh
+cargo build --release -p reel
+reel validate examples/reel/showcase.toml --json
+reel render examples/reel/showcase.toml --out showcase.mp4   # needs ffmpeg on the PATH
+```
+
+Three smaller timelines beside it — `hello.toml`, `data-cards.toml`,
+`title-sequence.toml` — read as documentation by example, and a test in
+`crates/reel/tests/examples.rs` validates every timeline in the directory and
+renders one frame of each on every `cargo test`.
+
 ## The envelope
 
 ```json
