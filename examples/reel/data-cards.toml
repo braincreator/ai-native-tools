@@ -1,0 +1,201 @@
+# Data cards: a `column` of `row`s, each `row` two card `column`s — the
+# pattern for a dashboard slide. The numbers are the committed measurements
+# of reel (benches/results/reel/2026-12-23-apple-m4-max-low-load.json),
+# quoted exactly, with their budget from design section 8; the small print
+# carries the conditions.
+#
+#   reel contact-sheet examples/reel/data-cards.toml --scale 0.5
+
+[output]
+width = 960
+height = 540
+fps = 30
+
+[vars]
+results_reel = "benches/results/reel/2026-12-23-apple-m4-max-low-load.json"
+
+[fonts]
+sans = "fonts/Inter.ttf"
+sans_bold = "fonts/Inter.ttf"
+mono = "fonts/JetBrainsMono.ttf"
+
+[palette]
+background = "#0f1116"
+card = "#161a22"
+ink = "#f0f0f5"
+muted = "#8b93a7"
+good = "#3fb950"
+
+[animations.fade_in]
+keys = [{ t = 0.0, opacity = 0.0 }, { t = 0.5, opacity = 1.0, ease = "out_cubic" }]
+
+[[scenes]]
+id = "cards"
+duration = 6.0
+background = "background"
+
+  [[scenes.items]]
+  type = "text"
+  text = "the reel budgets, measured"
+  font = "sans_bold"
+  size = 36
+  color = "ink"
+  x = 36
+  y = 100
+  animate = "fade_in"
+
+  # The outer `column` stacks the two rows; each card is a `column` with a
+  # given size, so text that did not fit would be an INPUT_LAYOUT error,
+  # not a surprise.
+  [[scenes.items]]
+  type = "column"
+  x = 36
+  y = 168
+  gap = 20
+  animate = "fade_in"
+
+  [[scenes.items.items]]
+  type = "row"
+  gap = 20
+
+  [[scenes.items.items.items]]
+  type = "column"
+  w = 420
+  h = 140
+  gap = 6
+  padding = [16, 24]
+  fill = "card"
+  radius = 12
+
+  [[scenes.items.items.items.items]]
+  type = "text"
+  text = "validate, 30 scenes"
+  font = "mono"
+  size = 18
+  color = "muted"
+
+  [[scenes.items.items.items.items]]
+  type = "text"
+  text = "2.51 ms"
+  font = "sans_bold"
+  size = 36
+  color = "ink"
+
+  [[scenes.items.items.items.items]]
+  type = "text"
+  text = "budget 50 ms"
+  font = "mono"
+  size = 18
+  color = "good"
+
+  [[scenes.items.items.items]]
+  type = "column"
+  w = 420
+  h = 140
+  gap = 6
+  padding = [16, 24]
+  fill = "card"
+  radius = 12
+
+  [[scenes.items.items.items.items]]
+  type = "text"
+  text = "frame --scale 0.25, end to end"
+  font = "mono"
+  size = 18
+  color = "muted"
+
+  [[scenes.items.items.items.items]]
+  type = "text"
+  text = "6.7 ms"
+  font = "sans_bold"
+  size = 36
+  color = "ink"
+
+  [[scenes.items.items.items.items]]
+  type = "text"
+  text = "budget 80 ms"
+  font = "mono"
+  size = 18
+  color = "good"
+
+  [[scenes.items.items]]
+  type = "row"
+  gap = 20
+
+  [[scenes.items.items.items]]
+  type = "column"
+  w = 420
+  h = 140
+  gap = 6
+  padding = [16, 24]
+  fill = "card"
+  radius = 12
+
+  [[scenes.items.items.items.items]]
+  type = "text"
+  text = "raster, one 1080p frame"
+  font = "mono"
+  size = 18
+  color = "muted"
+
+  [[scenes.items.items.items.items]]
+  type = "text"
+  text = "5.47 ms"
+  font = "sans_bold"
+  size = 36
+  color = "ink"
+
+  [[scenes.items.items.items.items]]
+  type = "text"
+  text = "budget 10 ms"
+  font = "mono"
+  size = 18
+  color = "good"
+
+  [[scenes.items.items.items]]
+  type = "column"
+  w = 420
+  h = 140
+  gap = 6
+  padding = [16, 24]
+  fill = "card"
+  radius = 12
+
+  [[scenes.items.items.items.items]]
+  type = "text"
+  text = "cold start, reel validate"
+  font = "mono"
+  size = 18
+  color = "muted"
+
+  [[scenes.items.items.items.items]]
+  type = "text"
+  text = "4.9 ms"
+  font = "sans_bold"
+  size = 36
+  color = "ink"
+
+  [[scenes.items.items.items.items]]
+  type = "text"
+  text = "budget 20 ms"
+  font = "mono"
+  size = 18
+  color = "good"
+
+  [[scenes.items]]
+  type = "text"
+  text = "source: ${results_reel}"
+  font = "mono"
+  size = 16
+  color = "muted"
+  x = 36
+  y = 496
+
+  [[scenes.items]]
+  type = "text"
+  text = "release, Apple M4 Max, 16 cores · load 7.87 of 16 · worse of two rounds"
+  font = "mono"
+  size = 16
+  color = "muted"
+  x = 36
+  y = 520

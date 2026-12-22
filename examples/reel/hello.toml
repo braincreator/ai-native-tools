@@ -1,0 +1,46 @@
+# The smallest useful timeline: one scene, one line of text, one fade.
+# Paths are relative to this file; time is in seconds everywhere.
+#
+#   reel validate examples/reel/hello.toml --json
+#   reel frame examples/reel/hello.toml --at 1.0 --scale 0.5
+#   reel render examples/reel/hello.toml --out hello.mp4
+
+[output]
+width = 960
+height = 540
+fps = 30
+
+# ${name} below is replaced with this value; an unknown name is an error.
+[vars]
+name = "reel"
+
+# Only these files are loaded — never a system font.
+[fonts]
+sans = "fonts/Inter.ttf"
+
+# Colors are named here; items use the names.
+[palette]
+background = "#0f1116"
+ink = "#f0f0f5"
+accent = [30, 144, 255]
+
+# A named animation an item picks up with `animate`.
+[animations.fade_in]
+keys = [{ t = 0.0, opacity = 0.0 }, { t = 0.6, opacity = 1.0, ease = "out_cubic" }]
+
+# The first scene starts at 0; the next would start where this one ends.
+[[scenes]]
+id = "hello"
+duration = 2.5
+background = "background"
+
+  [[scenes.items]]
+  type = "text"
+  text = "hello, ${name}"
+  font = "sans"
+  size = 64
+  color = "ink"
+  x = "50%"
+  y = "50%"
+  anchor = "center"
+  animate = "fade_in"

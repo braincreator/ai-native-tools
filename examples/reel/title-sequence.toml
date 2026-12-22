@@ -1,0 +1,170 @@
+# A two-scene title sequence: what keyframes can say. Every property with
+# keys starts at t = 0; one property stays in one unit (percents here, or
+# pixels — never both); the ease of the later key shapes the segment; before
+# the first key and after the last the end values hold, which is how an item
+# fades out before a hard cut.
+#
+#   reel frame examples/reel/title-sequence.toml --at 2.0 --scale 0.5
+#   reel render examples/reel/title-sequence.toml --out titles.mp4
+
+[output]
+width = 960
+height = 540
+fps = 30
+
+[fonts]
+sans = "fonts/Inter.ttf"
+sans_bold = "fonts/Inter.ttf"
+mono = "fonts/JetBrainsMono.ttf"
+
+[palette]
+background = "#0f1116"
+ink = "#f0f0f5"
+muted = "#8b93a7"
+accent = [30, 144, 255]
+
+# A named animation is shared, inline keys are one item's own; an item
+# carries either `animate` or `keys`, never both.
+[animations.fade_in]
+keys = [{ t = 0.0, opacity = 0.0 }, { t = 0.6, opacity = 1.0, ease = "out_cubic" }]
+
+[[scenes]]
+id = "main-title"
+duration = 4.5
+background = { colors = ["#131a2a", "#0f1116"], direction = "down" }
+
+  # Rise, hold, fade out: all y keys are percents, opacity takes a plain
+  # number (a percent on opacity is an INPUT_UNIT error).
+  [[scenes.items]]
+  type = "text"
+  text = "timeline as code"
+  font = "sans_bold"
+  size = 72
+  color = "ink"
+  x = "50%"
+  y = "46%"
+  anchor = "center"
+
+  [[scenes.items.keys]]
+  t = 0.0
+  y = "52%"
+  opacity = 0.0
+
+  [[scenes.items.keys]]
+  t = 0.8
+  y = "46%"
+  opacity = 1.0
+  ease = "out_cubic"
+
+  [[scenes.items.keys]]
+  t = 3.6
+  y = "46%"
+  opacity = 1.0
+
+  [[scenes.items.keys]]
+  t = 4.3
+  y = "44%"
+  opacity = 0.0
+  ease = "in_quad"
+
+  # The rule wipes out, holds, and wipes back in reverse before the cut:
+  # w is animated in pixels around a center anchor.
+  [[scenes.items]]
+  type = "rect"
+  x = "50%"
+  y = "54%"
+  anchor = "center"
+  w = 0
+  h = 5
+  radius = 2
+  fill = "accent"
+
+  [[scenes.items.keys]]
+  t = 0.0
+  w = 0
+
+  [[scenes.items.keys]]
+  t = 1.2
+  w = 520
+  ease = "out_expo"
+
+  [[scenes.items.keys]]
+  t = 3.6
+  w = 520
+
+  [[scenes.items.keys]]
+  t = 4.3
+  w = 0
+  ease = "in_quad"
+
+  [[scenes.items]]
+  type = "text"
+  text = "written by an agent, checked by the same file"
+  font = "mono"
+  size = 24
+  color = "muted"
+  x = "50%"
+  y = "63%"
+  anchor = "center"
+
+  [[scenes.items.keys]]
+  t = 0.0
+  opacity = 0.0
+
+  [[scenes.items.keys]]
+  t = 0.9
+  opacity = 0.0
+
+  [[scenes.items.keys]]
+  t = 1.6
+  opacity = 1.0
+  ease = "out_cubic"
+
+  [[scenes.items.keys]]
+  t = 3.6
+  opacity = 1.0
+
+  [[scenes.items.keys]]
+  t = 4.3
+  opacity = 0.0
+  ease = "in_quad"
+
+# The second scene starts where the first ends: a hard cut, no transition.
+[[scenes]]
+id = "card"
+duration = 3.0
+background = "background"
+
+  [[scenes.items]]
+  type = "text"
+  text = "the same file renders every time"
+  font = "sans"
+  size = 40
+  color = "ink"
+  x = "50%"
+  y = "50%"
+  anchor = "center"
+  animate = "fade_in"
+
+  [[scenes.items]]
+  type = "text"
+  text = "reel frame titles.toml --at 2.0 --scale 0.5"
+  font = "mono"
+  size = 20
+  color = "muted"
+  x = "50%"
+  y = "60%"
+  anchor = "center"
+
+  [[scenes.items.keys]]
+  t = 0.0
+  opacity = 0.0
+
+  [[scenes.items.keys]]
+  t = 0.4
+  opacity = 0.0
+
+  [[scenes.items.keys]]
+  t = 0.9
+  opacity = 1.0
+  ease = "out_cubic"

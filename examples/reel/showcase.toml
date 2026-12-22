@@ -1,0 +1,1038 @@
+# The showcase reel of ai-native-tools: five tools, one scene each, and
+# every number on screen is a number from the committed results files under
+# benches/results/ — quoted exactly, with their conditions in the small
+# print of the card that shows them. 55 s at 1920x1080, 30 fps.
+#
+#   reel validate examples/reel/showcase.toml --json
+#   reel frame examples/reel/showcase.toml --at 8 --scale 0.25
+#   reel render examples/reel/showcase.toml --out showcase.mp4
+
+[output]
+width = 1920
+height = 1080
+fps = 30
+
+# Variables substitute into `text` — the repository name and the two
+# results files every on-screen number traces to.
+[vars]
+repo = "ai-native-tools"
+results_reel = "benches/results/reel/2026-12-23-apple-m4-max-low-load.json"
+results_brain = "benches/results/brain-rt/2026-12-22-apple-m4-max-low-load.json"
+
+# Only the fonts this file names are loaded — never a system font.
+[fonts]
+sans = "fonts/Inter.ttf"
+sans_bold = "fonts/Inter.ttf"
+mono = "fonts/JetBrainsMono.ttf"
+
+# Colors are named here and used by name below; the small print is dimmer
+# than the body so the eye reads the numbers first.
+[palette]
+background = "#0b0e14"
+card = "#161a22"
+card_edge = "#232a36"
+ink = "#f2f5f9"
+muted = "#9aa7b8"
+dim = "#8792a8"
+accent = [30, 144, 255]
+good = "#3fb950"
+warn = "#d29922"
+
+# The three named animations the scenes share: a fade, a rise for
+# center-anchored text (percent y, all keys in percent) and a slide-up for
+# the data cards (pixel y, all keys in pixels — one unit per property).
+[animations.fade_in]
+keys = [{ t = 0.0, opacity = 0.0 }, { t = 0.7, opacity = 1.0, ease = "out_cubic" }]
+
+[animations.rise]
+keys = [{ t = 0.0, y = "46%", opacity = 0.0 }, { t = 0.8, y = "42%", opacity = 1.0, ease = "out_cubic" }]
+
+[animations.card_in]
+keys = [{ t = 0.0, y = 436, opacity = 0.0 }, { t = 0.6, y = 396, opacity = 1.0, ease = "out_cubic" }]
+
+# ---- title -----------------------------------------------------------------
+
+[[scenes]]
+id = "title"
+duration = 5.0
+background = { colors = ["#0d1220", "#0b0e14"], direction = "down" }
+
+  [[scenes.items]]
+  type = "text"
+  text = "${repo}"
+  font = "sans_bold"
+  size = 132
+  color = "ink"
+  x = "50%"
+  y = "42%"
+  anchor = "center"
+  animate = "rise"
+
+  # The rule under the name wipes out from the center: w is animated in
+  # pixels, the anchor stays "center", so it grows both ways.
+  [[scenes.items]]
+  type = "rect"
+  x = "50%"
+  y = "52%"
+  anchor = "center"
+  w = 0
+  h = 6
+  radius = 3
+  fill = "accent"
+
+  [[scenes.items.keys]]
+  t = 0.0
+  w = 0
+
+  [[scenes.items.keys]]
+  t = 0.9
+  w = 780
+  ease = "out_expo"
+
+  [[scenes.items]]
+  type = "text"
+  text = "AI-native tools in Rust"
+  font = "sans"
+  size = 44
+  color = "muted"
+  x = "50%"
+  y = "57%"
+  anchor = "center"
+  # A hold, then the fade: inline keys can stagger an item without a
+  # second animation.
+  [[scenes.items.keys]]
+  t = 0.0
+  opacity = 0.0
+
+  [[scenes.items.keys]]
+  t = 0.5
+  opacity = 0.0
+
+  [[scenes.items.keys]]
+  t = 1.1
+  opacity = 1.0
+  ease = "out_cubic"
+
+  # A `row` places the dot and the promise on one line; the row is
+  # centered, the children carry no position of their own.
+  [[scenes.items]]
+  type = "row"
+  x = "50%"
+  y = "66%"
+  anchor = "center"
+  gap = 16
+  align = "center"
+  animate = "fade_in"
+
+  [[scenes.items.items]]
+  type = "rect"
+  w = 16
+  h = 16
+  radius = 4
+  fill = "accent"
+
+  [[scenes.items.items]]
+  type = "text"
+  text = "every number on screen traces to a committed results file"
+  font = "mono"
+  size = 26
+  color = "muted"
+
+# ---- reel ------------------------------------------------------------------
+# Numbers: benches/results/reel/2026-12-23-apple-m4-max-low-load.json —
+# release, Apple M4 Max, 16 cores; load 7.87 of 16 when the runs started and
+# 7.64 after (under half the cores, at the gate's edge); worse of two rounds.
+
+[[scenes]]
+id = "reel"
+duration = 9.0
+background = { colors = ["#0b0e14", "#0d1b2e"], direction = "down_right" }
+
+  [[scenes.items]]
+  type = "rect"
+  x = 120
+  y = 142
+  w = 10
+  h = 68
+  fill = "#1e90ff"
+  animate = "fade_in"
+
+  [[scenes.items]]
+  type = "text"
+  text = "reel"
+  font = "sans_bold"
+  size = 84
+  color = "ink"
+  x = 152
+  y = 132
+  animate = "fade_in"
+
+  [[scenes.items]]
+  type = "text"
+  text = "timeline as code: one TOML file in, one MP4 out — validate, frame,"
+  font = "sans"
+  size = 34
+  color = "muted"
+  x = 152
+  y = 268
+  animate = "fade_in"
+
+  [[scenes.items]]
+  type = "text"
+  text = "contact-sheet, render; an edit re-renders only the changed scene."
+  font = "sans"
+  size = 34
+  color = "muted"
+  x = 152
+  y = 316
+  animate = "fade_in"
+
+  # The measured card: one `column` container, mono lines, the budget after
+  # the measurement. Green is inside the design's budget, amber is outside.
+  [[scenes.items]]
+  type = "column"
+  x = 120
+  y = 396
+  w = 1200
+  gap = 20
+  padding = [28, 36]
+  fill = "card"
+  radius = 18
+  animate = "card_in"
+
+  [[scenes.items.items]]
+  type = "text"
+  text = "validate, 30 scenes              2.51 ms   budget 50 ms"
+  font = "mono"
+  size = 28
+  color = "good"
+
+  [[scenes.items.items]]
+  type = "text"
+  text = "frame --scale 0.25, end to end   6.7 ms    budget 80 ms"
+  font = "mono"
+  size = 28
+  color = "good"
+
+  [[scenes.items.items]]
+  type = "text"
+  text = "raster, one 1080p frame          5.47 ms   budget 10 ms"
+  font = "mono"
+  size = 28
+  color = "good"
+
+  [[scenes.items.items]]
+  type = "text"
+  text = "cold start, reel validate        4.9 ms    budget 20 ms"
+  font = "mono"
+  size = 28
+  color = "good"
+
+  # The small print: where the numbers come from and under what load.
+  [[scenes.items]]
+  type = "text"
+  text = "source: ${results_reel} — release build, Apple M4 Max, 16 cores, 128 GB RAM"
+  font = "mono"
+  size = 20
+  color = "muted"
+  x = 120
+  y = 952
+  animate = "fade_in"
+
+  [[scenes.items]]
+  type = "text"
+  text = "load 7.87 of 16 cores before the runs, 7.64 after — under half, at the gate's edge; worse of two rounds"
+  font = "mono"
+  size = 20
+  color = "dim"
+  x = 120
+  y = 984
+  animate = "fade_in"
+
+# ---- brain-rt --------------------------------------------------------------
+# Numbers: benches/results/brain-rt/2026-12-22-apple-m4-max-low-load.json —
+# release, Apple M4 Max, 16 cores; load about 18 of 16 cores, which is above
+# the core count, so the card says so; worse of two rounds. Two of the four
+# budgets are misses and stay on screen as misses.
+
+[[scenes]]
+id = "brain-rt"
+duration = 9.0
+background = { colors = ["#0b0e14", "#0e1a14"], direction = "down_right" }
+
+  [[scenes.items]]
+  type = "rect"
+  x = 120
+  y = 142
+  w = 10
+  h = 68
+  fill = "#3fb950"
+  animate = "fade_in"
+
+  [[scenes.items]]
+  type = "text"
+  text = "brain-rt"
+  font = "sans_bold"
+  size = 84
+  color = "ink"
+  x = 152
+  y = 132
+  animate = "fade_in"
+
+  [[scenes.items]]
+  type = "text"
+  text = "the fast local parts of an agent: edit programs, a code graph,"
+  font = "sans"
+  size = 34
+  color = "muted"
+  x = 152
+  y = 268
+  animate = "fade_in"
+
+  [[scenes.items]]
+  type = "text"
+  text = "a rule engine — answers in microseconds, no network, no service."
+  font = "sans"
+  size = 34
+  color = "muted"
+  x = 152
+  y = 316
+  animate = "fade_in"
+
+  [[scenes.items]]
+  type = "column"
+  x = 120
+  y = 396
+  w = 1200
+  gap = 20
+  padding = [28, 36]
+  fill = "card"
+  radius = 18
+  animate = "card_in"
+
+  [[scenes.items.items]]
+  type = "text"
+  text = "rule engine, one scan            1.5 µs    budget 1 µs (outside)"
+  font = "mono"
+  size = 28
+  color = "warn"
+
+  [[scenes.items.items]]
+  type = "text"
+  text = "graph query, 10 000 nodes        1.0 µs    budget 50 µs"
+  font = "mono"
+  size = 28
+  color = "good"
+
+  [[scenes.items.items]]
+  type = "text"
+  text = "edit program, 10 steps, 10 KB    184 µs    budget 50 µs (outside)"
+  font = "mono"
+  size = 28
+  color = "warn"
+
+  [[scenes.items.items]]
+  type = "text"
+  text = "cold start, brain-rt --version   3.2 ms    budget 20 ms"
+  font = "mono"
+  size = 28
+  color = "good"
+
+  [[scenes.items]]
+  type = "text"
+  text = "source: ${results_brain} — release build, Apple M4 Max, 16 cores, 128 GB RAM"
+  font = "mono"
+  size = 20
+  color = "muted"
+  x = 120
+  y = 952
+  animate = "fade_in"
+
+  [[scenes.items]]
+  type = "text"
+  text = "load about 18 of 16 cores during the run — above the core count, not quiet; worse of two rounds"
+  font = "mono"
+  size = 20
+  color = "dim"
+  x = 120
+  y = 984
+  animate = "fade_in"
+
+# ---- artboard --------------------------------------------------------------
+# No committed results file measures artboard yet, so this card carries no
+# measured numbers — it says so in the small print. The picture is real: the
+# committed dashboard fixture, rendered by `artboard png` into assets/.
+
+[[scenes]]
+id = "artboard"
+duration = 9.0
+background = { colors = ["#0b0e14", "#141024"], direction = "down_right" }
+
+  [[scenes.items]]
+  type = "rect"
+  x = 120
+  y = 142
+  w = 10
+  h = 68
+  fill = "#a371f7"
+  animate = "fade_in"
+
+  [[scenes.items]]
+  type = "text"
+  text = "artboard"
+  font = "sans_bold"
+  size = 84
+  color = "ink"
+  x = 152
+  y = 132
+  animate = "fade_in"
+
+  [[scenes.items]]
+  type = "text"
+  text = "checks a design file before it is exported: overlap, overflow,"
+  font = "sans"
+  size = 34
+  color = "muted"
+  x = 152
+  y = 268
+  animate = "fade_in"
+
+  [[scenes.items]]
+  type = "text"
+  text = "contrast, spacing — nine rules, one JSON report, svg and png out."
+  font = "sans"
+  size = 34
+  color = "muted"
+  x = 152
+  y = 316
+  animate = "fade_in"
+
+  # The frame behind the picture, then the picture: the dashboard design
+  # rendered at its native 640x400, so no pixels are invented by scaling.
+  [[scenes.items]]
+  type = "rect"
+  x = 140
+  y = 390
+  w = 652
+  h = 412
+  radius = 12
+  fill = "card"
+  stroke = { color = "card_edge", width = 1 }
+  animate = "fade_in"
+
+  # A `row` places the picture and its facts side by side; the children
+  # carry no position of their own.
+  [[scenes.items]]
+  type = "row"
+  x = 146
+  y = 396
+  gap = 48
+  align = "center"
+  animate = "fade_in"
+
+  [[scenes.items.items]]
+  type = "image"
+  path = "assets/artboard-dashboard.png"
+  w = 640
+  fit = "contain"
+
+  [[scenes.items.items]]
+  type = "column"
+  gap = 18
+
+  [[scenes.items.items.items]]
+  type = "text"
+  text = "lint · inspect · svg · png · schema"
+  font = "mono"
+  size = 26
+  color = "ink"
+
+  [[scenes.items.items.items]]
+  type = "text"
+  text = "nine rules, rules_version 1"
+  font = "mono"
+  size = 26
+  color = "ink"
+
+  [[scenes.items.items.items]]
+  type = "text"
+  text = "allow = [\"rule\"] silences one, with a reason"
+  font = "mono"
+  size = 26
+  color = "ink"
+
+  [[scenes.items.items.items]]
+  type = "text"
+  text = "same file, same bytes — deterministic"
+  font = "mono"
+  size = 26
+  color = "ink"
+
+  [[scenes.items]]
+  type = "text"
+  text = "the picture: crates/artboard/tests/fixtures/designs/dashboard.toml, rendered by artboard png"
+  font = "mono"
+  size = 20
+  color = "muted"
+  x = 120
+  y = 952
+  animate = "fade_in"
+
+  [[scenes.items]]
+  type = "text"
+  text = "no committed results file yet, so no measured numbers on this card"
+  font = "mono"
+  size = 20
+  color = "dim"
+  x = 120
+  y = 984
+  animate = "fade_in"
+
+# ---- agent-contract + layout-core ------------------------------------------
+# The shared contract and the shared value model. No benchmark results file
+# measures either, and the card says so.
+
+[[scenes]]
+id = "contract"
+duration = 9.0
+background = { colors = ["#0b0e14", "#0f1a1a"], direction = "down_right" }
+
+  [[scenes.items]]
+  type = "rect"
+  x = 120
+  y = 142
+  w = 10
+  h = 68
+  fill = "#56d4dd"
+  animate = "fade_in"
+
+  [[scenes.items]]
+  type = "text"
+  text = "agent-contract + layout-core"
+  font = "sans_bold"
+  size = 84
+  color = "ink"
+  x = 152
+  y = 132
+  animate = "fade_in"
+
+  [[scenes.items]]
+  type = "text"
+  text = "every tool answers the same way: one JSON envelope, a schema on"
+  font = "sans"
+  size = 34
+  color = "muted"
+  x = 152
+  y = 268
+  animate = "fade_in"
+
+  [[scenes.items]]
+  type = "text"
+  text = "demand, exit codes you can branch on; layout-core: the value model."
+  font = "sans"
+  size = 34
+  color = "muted"
+  x = 152
+  y = 316
+  animate = "fade_in"
+
+  # The envelope, verbatim in shape from the README.
+  [[scenes.items]]
+  type = "column"
+  x = 120
+  y = 396
+  gap = 12
+  padding = [28, 36]
+  fill = "card"
+  radius = 18
+  animate = "card_in"
+
+  [[scenes.items.items]]
+  type = "text"
+  text = '{"schema_version": 1, "ok": true,'
+  font = "mono"
+  size = 28
+  color = "ink"
+
+  [[scenes.items.items]]
+  type = "text"
+  text = '  "result": { ... }, "errors": [],'
+  font = "mono"
+  size = 28
+  color = "ink"
+
+  [[scenes.items.items]]
+  type = "text"
+  text = '  "timings": { "total_ms": 4.2 } }'
+  font = "mono"
+  size = 28
+  color = "ink"
+
+  [[scenes.items.items]]
+  type = "text"
+  text = "used by reel, brain-rt, artboard, ship"
+  font = "mono"
+  size = 28
+  color = "muted"
+
+  # The facts, as a `column` of `row`s: a dot and a line each.
+  [[scenes.items]]
+  type = "column"
+  x = 1060
+  y = 404
+  gap = 22
+
+  [[scenes.items.items]]
+  type = "row"
+  gap = 14
+  align = "center"
+
+  [[scenes.items.items.items]]
+  type = "rect"
+  w = 12
+  h = 12
+  radius = 3
+  fill = "accent"
+
+  [[scenes.items.items.items]]
+  type = "text"
+  text = "errors with a code and a hint"
+  font = "mono"
+  size = 26
+  color = "ink"
+
+  [[scenes.items.items]]
+  type = "row"
+  gap = 14
+  align = "center"
+
+  [[scenes.items.items.items]]
+  type = "rect"
+  w = 12
+  h = 12
+  radius = 3
+  fill = "accent"
+
+  [[scenes.items.items.items]]
+  type = "text"
+  text = "exit codes an agent branches on"
+  font = "mono"
+  size = 26
+  color = "ink"
+
+  [[scenes.items.items]]
+  type = "row"
+  gap = 14
+  align = "center"
+
+  [[scenes.items.items.items]]
+  type = "rect"
+  w = 12
+  h = 12
+  radius = 3
+  fill = "accent"
+
+  [[scenes.items.items.items]]
+  type = "text"
+  text = "schema on demand, never in context"
+  font = "mono"
+  size = 26
+  color = "ink"
+
+  [[scenes.items.items]]
+  type = "row"
+  gap = 14
+  align = "center"
+
+  [[scenes.items.items.items]]
+  type = "rect"
+  w = 12
+  h = 12
+  radius = 3
+  fill = "accent"
+
+  [[scenes.items.items.items]]
+  type = "text"
+  text = "percents, anchors, text measure"
+  font = "mono"
+  size = 26
+  color = "ink"
+
+  [[scenes.items]]
+  type = "text"
+  text = "agent-contract: the envelope, the errors, the conformance tests · layout-core: the value model"
+  font = "mono"
+  size = 20
+  color = "muted"
+  x = 120
+  y = 952
+  animate = "fade_in"
+
+  [[scenes.items]]
+  type = "text"
+  text = "no benchmark results file for either — no measured numbers on this card"
+  font = "mono"
+  size = 20
+  color = "dim"
+  x = 120
+  y = 984
+  animate = "fade_in"
+
+# ---- ship ------------------------------------------------------------------
+
+[[scenes]]
+id = "ship"
+duration = 8.0
+background = { colors = ["#0b0e14", "#1a1210"], direction = "down_right" }
+
+  [[scenes.items]]
+  type = "rect"
+  x = 120
+  y = 142
+  w = 10
+  h = 68
+  fill = "#d29922"
+  animate = "fade_in"
+
+  [[scenes.items]]
+  type = "text"
+  text = "ship"
+  font = "sans_bold"
+  size = 84
+  color = "ink"
+  x = 152
+  y = 132
+  animate = "fade_in"
+
+  [[scenes.items]]
+  type = "text"
+  text = "one state of the repository becomes a release: stages as a graph,"
+  font = "sans"
+  size = 34
+  color = "muted"
+  x = 152
+  y = 268
+  animate = "fade_in"
+
+  [[scenes.items]]
+  type = "text"
+  text = "every artifact a content address, every run resumable from its manifest."
+  font = "sans"
+  size = 34
+  color = "muted"
+  x = 152
+  y = 316
+  animate = "fade_in"
+
+  # The stages, two `column`s of `row`s, each row a dot and a name.
+  [[scenes.items]]
+  type = "column"
+  x = 120
+  y = 396
+  gap = 18
+
+  [[scenes.items.items]]
+  type = "row"
+  gap = 14
+  align = "center"
+
+  [[scenes.items.items.items]]
+  type = "rect"
+  w = 12
+  h = 12
+  radius = 3
+  fill = "accent"
+
+  [[scenes.items.items.items]]
+  type = "text"
+  text = "check"
+  font = "mono"
+  size = 26
+  color = "ink"
+
+  [[scenes.items.items]]
+  type = "row"
+  gap = 14
+  align = "center"
+
+  [[scenes.items.items.items]]
+  type = "rect"
+  w = 12
+  h = 12
+  radius = 3
+  fill = "accent"
+
+  [[scenes.items.items.items]]
+  type = "text"
+  text = "build"
+  font = "mono"
+  size = 26
+  color = "ink"
+
+  [[scenes.items.items]]
+  type = "row"
+  gap = 14
+  align = "center"
+
+  [[scenes.items.items.items]]
+  type = "rect"
+  w = 12
+  h = 12
+  radius = 3
+  fill = "accent"
+
+  [[scenes.items.items.items]]
+  type = "text"
+  text = "release"
+  font = "mono"
+  size = 26
+  color = "ink"
+
+  [[scenes.items.items]]
+  type = "row"
+  gap = 14
+  align = "center"
+
+  [[scenes.items.items.items]]
+  type = "rect"
+  w = 12
+  h = 12
+  radius = 3
+  fill = "accent"
+
+  [[scenes.items.items.items]]
+  type = "text"
+  text = "demo"
+  font = "mono"
+  size = 26
+  color = "ink"
+
+  [[scenes.items]]
+  type = "column"
+  x = 300
+  y = 396
+  gap = 18
+
+  [[scenes.items.items]]
+  type = "row"
+  gap = 14
+  align = "center"
+
+  [[scenes.items.items.items]]
+  type = "rect"
+  w = 12
+  h = 12
+  radius = 3
+  fill = "accent"
+
+  [[scenes.items.items.items]]
+  type = "text"
+  text = "video"
+  font = "mono"
+  size = 26
+  color = "ink"
+
+  [[scenes.items.items]]
+  type = "row"
+  gap = 14
+  align = "center"
+
+  [[scenes.items.items.items]]
+  type = "rect"
+  w = 12
+  h = 12
+  radius = 3
+  fill = "accent"
+
+  [[scenes.items.items.items]]
+  type = "text"
+  text = "posts"
+  font = "mono"
+  size = 26
+  color = "ink"
+
+  [[scenes.items.items]]
+  type = "row"
+  gap = 14
+  align = "center"
+
+  [[scenes.items.items.items]]
+  type = "rect"
+  w = 12
+  h = 12
+  radius = 3
+  fill = "accent"
+
+  [[scenes.items.items.items]]
+  type = "text"
+  text = "gate"
+  font = "mono"
+  size = 26
+  color = "ink"
+
+  [[scenes.items.items]]
+  type = "row"
+  gap = 14
+  align = "center"
+
+  [[scenes.items.items.items]]
+  type = "rect"
+  w = 12
+  h = 12
+  radius = 3
+  fill = "accent"
+
+  [[scenes.items.items.items]]
+  type = "text"
+  text = "publish"
+  font = "mono"
+  size = 26
+  color = "ink"
+
+  [[scenes.items]]
+  type = "text"
+  text = "check and build are implemented; the later stages answer TOOL_NOT_IMPLEMENTED by design"
+  font = "mono"
+  size = 26
+  color = "muted"
+  x = 120
+  y = 700
+  animate = "fade_in"
+
+  [[scenes.items]]
+  type = "text"
+  text = "its budget gate reads the committed results files of reel and brain-rt, not its own"
+  font = "mono"
+  size = 26
+  color = "muted"
+  x = 120
+  y = 748
+  animate = "fade_in"
+
+  [[scenes.items]]
+  type = "text"
+  text = "status per the README: release, demo, video, posts, gate, publish are designed in the plan"
+  font = "mono"
+  size = 20
+  color = "muted"
+  x = 120
+  y = 952
+  animate = "fade_in"
+
+  [[scenes.items]]
+  type = "text"
+  text = "no results file of its own — no measured numbers on this card"
+  font = "mono"
+  size = 20
+  color = "dim"
+  x = 120
+  y = 984
+  animate = "fade_in"
+
+# ---- closing ---------------------------------------------------------------
+# The install and run hints, as the README states them.
+
+[[scenes]]
+id = "closing"
+duration = 6.0
+background = { colors = ["#101a2e", "#0b0e14"], direction = "down" }
+
+  [[scenes.items]]
+  type = "text"
+  text = "write a timeline, run one command"
+  font = "sans_bold"
+  size = 60
+  color = "ink"
+  x = "50%"
+  y = "28%"
+  anchor = "center"
+  # Its own rise, in percents that clear the card below: the shared `rise`
+  # lands at 42%, where this card would cover the line.
+  [[scenes.items.keys]]
+  t = 0.0
+  y = "32%"
+  opacity = 0.0
+
+  [[scenes.items.keys]]
+  t = 0.8
+  y = "28%"
+  opacity = 1.0
+  ease = "out_cubic"
+
+  # The commands, centered as one `column`; no width is given, so the card
+  # is exactly as wide as its longest line. Its rise is in percents of its
+  # own — the shared `card_in` slides in pixels, which would move a
+  # center-anchored card onto a pixel position.
+  [[scenes.items]]
+  type = "column"
+  x = "50%"
+  y = "52%"
+  anchor = "center"
+  gap = 16
+  padding = [28, 40]
+  fill = "card"
+  radius = 18
+
+  [[scenes.items.keys]]
+  t = 0.0
+  y = "55%"
+  opacity = 0.0
+
+  [[scenes.items.keys]]
+  t = 0.6
+  y = "52%"
+  opacity = 1.0
+  ease = "out_cubic"
+
+  [[scenes.items.items]]
+  type = "text"
+  text = "# reel renders through ffmpeg: keep it on the PATH"
+  font = "mono"
+  size = 28
+  color = "muted"
+
+  [[scenes.items.items]]
+  type = "text"
+  text = "brew install ffmpeg"
+  font = "mono"
+  size = 28
+  color = "ink"
+
+  [[scenes.items.items]]
+  type = "text"
+  text = "cargo build -p reel --features mcp"
+  font = "mono"
+  size = 28
+  color = "ink"
+
+  [[scenes.items.items]]
+  type = "text"
+  text = "reel validate examples/reel/showcase.toml --json"
+  font = "mono"
+  size = 28
+  color = "ink"
+
+  [[scenes.items.items]]
+  type = "text"
+  text = "reel render examples/reel/showcase.toml --out showcase.mp4"
+  font = "mono"
+  size = 28
+  color = "ink"
+
+  [[scenes.items.items]]
+  type = "text"
+  text = "the gates: cargo test --workspace · fmt · clippy · wasm · deny"
+  font = "mono"
+  size = 28
+  color = "muted"
+
+  [[scenes.items]]
+  type = "text"
+  text = "${repo} · Apache-2.0 · every number traces to benches/results/"
+  font = "mono"
+  size = 22
+  color = "muted"
+  x = "50%"
+  y = "86%"
+  anchor = "center"
+  animate = "fade_in"
