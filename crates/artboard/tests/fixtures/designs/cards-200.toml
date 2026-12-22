@@ -1,0 +1,1823 @@
+# The 200-item design the budgets of the artboard design (its section 10)
+# are measured on: a 10 x 10 wall of stat cards, 100 `column` containers
+# with one text each — 200 items exactly, lints clean. Produced by
+# generate-cards-200.py beside this file; regenerate with
+# `python3 generate-cards-200.py cards-200.toml`.
+
+[output]
+width = 2144
+height = 952
+
+[fonts]
+sans = "../fonts/Inter.ttf"
+
+[palette]
+background = "#0f1116"
+card = "#1b222c"
+ink = "#f2f5f9"
+
+[[frames]]
+id = "cards"
+background = "background"
+grid = 8
+
+  [[frames.items]]
+  type = "column"
+  id = "card_001"
+  x = 0
+  y = 0
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 001"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_002"
+  x = 216
+  y = 0
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 002"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_003"
+  x = 432
+  y = 0
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 003"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_004"
+  x = 648
+  y = 0
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 004"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_005"
+  x = 864
+  y = 0
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 005"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_006"
+  x = 1080
+  y = 0
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 006"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_007"
+  x = 1296
+  y = 0
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 007"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_008"
+  x = 1512
+  y = 0
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 008"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_009"
+  x = 1728
+  y = 0
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 009"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_010"
+  x = 1944
+  y = 0
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 010"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_011"
+  x = 0
+  y = 96
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 011"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_012"
+  x = 216
+  y = 96
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 012"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_013"
+  x = 432
+  y = 96
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 013"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_014"
+  x = 648
+  y = 96
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 014"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_015"
+  x = 864
+  y = 96
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 015"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_016"
+  x = 1080
+  y = 96
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 016"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_017"
+  x = 1296
+  y = 96
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 017"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_018"
+  x = 1512
+  y = 96
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 018"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_019"
+  x = 1728
+  y = 96
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 019"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_020"
+  x = 1944
+  y = 96
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 020"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_021"
+  x = 0
+  y = 192
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 021"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_022"
+  x = 216
+  y = 192
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 022"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_023"
+  x = 432
+  y = 192
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 023"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_024"
+  x = 648
+  y = 192
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 024"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_025"
+  x = 864
+  y = 192
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 025"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_026"
+  x = 1080
+  y = 192
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 026"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_027"
+  x = 1296
+  y = 192
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 027"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_028"
+  x = 1512
+  y = 192
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 028"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_029"
+  x = 1728
+  y = 192
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 029"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_030"
+  x = 1944
+  y = 192
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 030"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_031"
+  x = 0
+  y = 288
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 031"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_032"
+  x = 216
+  y = 288
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 032"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_033"
+  x = 432
+  y = 288
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 033"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_034"
+  x = 648
+  y = 288
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 034"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_035"
+  x = 864
+  y = 288
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 035"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_036"
+  x = 1080
+  y = 288
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 036"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_037"
+  x = 1296
+  y = 288
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 037"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_038"
+  x = 1512
+  y = 288
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 038"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_039"
+  x = 1728
+  y = 288
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 039"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_040"
+  x = 1944
+  y = 288
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 040"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_041"
+  x = 0
+  y = 384
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 041"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_042"
+  x = 216
+  y = 384
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 042"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_043"
+  x = 432
+  y = 384
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 043"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_044"
+  x = 648
+  y = 384
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 044"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_045"
+  x = 864
+  y = 384
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 045"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_046"
+  x = 1080
+  y = 384
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 046"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_047"
+  x = 1296
+  y = 384
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 047"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_048"
+  x = 1512
+  y = 384
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 048"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_049"
+  x = 1728
+  y = 384
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 049"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_050"
+  x = 1944
+  y = 384
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 050"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_051"
+  x = 0
+  y = 480
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 051"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_052"
+  x = 216
+  y = 480
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 052"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_053"
+  x = 432
+  y = 480
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 053"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_054"
+  x = 648
+  y = 480
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 054"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_055"
+  x = 864
+  y = 480
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 055"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_056"
+  x = 1080
+  y = 480
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 056"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_057"
+  x = 1296
+  y = 480
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 057"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_058"
+  x = 1512
+  y = 480
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 058"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_059"
+  x = 1728
+  y = 480
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 059"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_060"
+  x = 1944
+  y = 480
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 060"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_061"
+  x = 0
+  y = 576
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 061"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_062"
+  x = 216
+  y = 576
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 062"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_063"
+  x = 432
+  y = 576
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 063"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_064"
+  x = 648
+  y = 576
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 064"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_065"
+  x = 864
+  y = 576
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 065"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_066"
+  x = 1080
+  y = 576
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 066"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_067"
+  x = 1296
+  y = 576
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 067"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_068"
+  x = 1512
+  y = 576
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 068"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_069"
+  x = 1728
+  y = 576
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 069"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_070"
+  x = 1944
+  y = 576
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 070"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_071"
+  x = 0
+  y = 672
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 071"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_072"
+  x = 216
+  y = 672
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 072"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_073"
+  x = 432
+  y = 672
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 073"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_074"
+  x = 648
+  y = 672
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 074"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_075"
+  x = 864
+  y = 672
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 075"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_076"
+  x = 1080
+  y = 672
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 076"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_077"
+  x = 1296
+  y = 672
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 077"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_078"
+  x = 1512
+  y = 672
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 078"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_079"
+  x = 1728
+  y = 672
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 079"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_080"
+  x = 1944
+  y = 672
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 080"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_081"
+  x = 0
+  y = 768
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 081"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_082"
+  x = 216
+  y = 768
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 082"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_083"
+  x = 432
+  y = 768
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 083"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_084"
+  x = 648
+  y = 768
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 084"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_085"
+  x = 864
+  y = 768
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 085"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_086"
+  x = 1080
+  y = 768
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 086"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_087"
+  x = 1296
+  y = 768
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 087"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_088"
+  x = 1512
+  y = 768
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 088"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_089"
+  x = 1728
+  y = 768
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 089"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_090"
+  x = 1944
+  y = 768
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 090"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_091"
+  x = 0
+  y = 864
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 091"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_092"
+  x = 216
+  y = 864
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 092"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_093"
+  x = 432
+  y = 864
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 093"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_094"
+  x = 648
+  y = 864
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 094"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_095"
+  x = 864
+  y = 864
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 095"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_096"
+  x = 1080
+  y = 864
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 096"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_097"
+  x = 1296
+  y = 864
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 097"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_098"
+  x = 1512
+  y = 864
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 098"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_099"
+  x = 1728
+  y = 864
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 099"
+    font = "sans"
+    size = 16
+    color = "ink"
+
+  [[frames.items]]
+  type = "column"
+  id = "card_100"
+  x = 1944
+  y = 864
+  w = 200
+  h = 80
+  radius = 8
+  fill = "card"
+  padding = 16
+
+    [[frames.items.items]]
+    type = "text"
+    text = "metric 100"
+    font = "sans"
+    size = 16
+    color = "ink"
+

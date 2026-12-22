@@ -28,7 +28,7 @@ The two in-process benches use the committed fixture, not a generated file: the 
 
 ## The 200-item fixture
 
-`crates/artboard/tests/fixtures/designs/cards-200.toml`, produced by `crates/artboard/tests/fixtures/designs/generate-cards-200.py` (committed beside it, the way brain-rt commits `benches/gen_edit_compare_corpus.py`). The design: a 10 × 10 wall of stat cards — 100 `column` containers (fill, radius, padding) each holding one text = 200 items exactly, `inspect`-countable, lints clean, on the 8 px grid, equal gaps so `spacing` is quiet, one palette, one font. Text-heavy on purpose: the design names text shaping as what dominates lint and svg alike. The script writes the file with a fixed byte count recorded in its docstring; a test in `results_files.rs` pins the item count through `artboard inspect`'s public JSON (via the CLI, so the count stays honest without re-implementing the layout).
+`crates/artboard/tests/fixtures/designs/cards-200.toml`, produced by `crates/artboard/tests/fixtures/designs/generate-cards-200.py` (committed beside it, the way brain-rt commits `benches/gen_edit_compare_corpus.py`). The design: a 10 × 10 wall of stat cards — 100 `column` containers (fill, radius, padding) each holding one text = 200 items exactly, `inspect`-countable, lints clean, on the 8 px grid, equal gaps so `spacing` is quiet, one palette, one font; canvas 2144 × 952, 26,423 bytes. Text-heavy on purpose: the design names text shaping as what dominates lint and svg alike. The script regenerates the file deterministically.
 
 ## The known-miss and sweep machinery
 
