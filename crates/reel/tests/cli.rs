@@ -399,6 +399,7 @@ fn schema_outputs_are_envelopes() {
         &["schema", "--validate"][..],
         &["schema", "--frame"][..],
         &["schema", "--sheet"][..],
+        &["schema", "--render"][..],
     ] {
         let (code, out, _) = reel(args);
         assert_eq!(code, Some(0), "{args:?}");
@@ -417,6 +418,23 @@ fn the_sheet_schema_names_the_result_fields() {
         .as_object()
         .expect("the schema of one result object");
     for name in ["path", "width", "height", "tiles"] {
+        assert!(properties.contains_key(name), "missing {name}");
+    }
+}
+
+#[test]
+fn the_render_schema_names_the_result_fields() {
+    // The result of render is the output path, the frame grid the video was
+    // written on, and how the scenes were served from the segment cache.
+    let (code, out, _) = reel(&["schema", "--render"]);
+    assert_eq!(code, Some(0));
+    let value: serde_json::Value = serde_json::from_str(out.trim()).unwrap();
+    let properties = value["result"]["properties"]
+        .as_object()
+        .expect("the schema of one result object");
+    for name in [
+        "path", "width", "height", "fps", "duration", "frames", "cached", "encoded",
+    ] {
         assert!(properties.contains_key(name), "missing {name}");
     }
 }
@@ -1066,7 +1084,14 @@ fn an_edit_to_one_scene_leaves_the_other_cached() {
     // first render re-encodes only the edited scene while the intro's
     // segment stays cached, and the second render serves both scenes from
     // the cache and gives the same bytes.
-    let unique = format!("done {}", TEMP_FILES.fetch_add(1, Ordering::Relaxed));
+    // The process id and the counter keep the text unique across runs:
+    // the same content is the same cache key, and a previous run's
+    // segments would serve this test's first render whole.
+    let unique = format!(
+        "done {}-{}",
+        std::process::id(),
+        TEMP_FILES.fetch_add(1, Ordering::Relaxed)
+    );
     let edited = video_timeline_in("edited", &|text| {
         *text = text
             .replace("background = \"#141821\"", "background = \"#1a1f2a\"")
