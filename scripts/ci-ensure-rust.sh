@@ -29,3 +29,10 @@ if ! command -v cargo >/dev/null 2>&1 || ! command -v rustup >/dev/null 2>&1; th
     PATH="$HOME/.cargo/bin:$PATH"
     export PATH
 fi
+
+# An exported PATH does not reach the next workflow step. Runners that
+# honour the job's path file (GitVerse's does) get ~/.cargo/bin from here;
+# on a developer shell the export above is enough.
+if [ -n "${GITHUB_PATH:-}" ] && [ -d "$HOME/.cargo/bin" ]; then
+    echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+fi

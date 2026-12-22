@@ -142,6 +142,9 @@ mod tests {
         assert_eq!(describe_cores(None), "?");
     }
 
+    // Built only by the macOS test below; on other systems the probe reads
+    // `/proc/loadavg` or answers None without a command.
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     struct Scripted(Outcome);
 
     impl Runner for Scripted {
