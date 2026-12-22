@@ -8,23 +8,27 @@ on:
 env:
   CARGO_TERM_COLOR: always
 
+# The run: commands live in scripts/ci-*.sh so this file and its GitVerse
+# twin (.gitverse/workflows/ci.yml) call the same commands from one source;
+# scripts/ci-parity.sh — run by the check gate — holds the two files to the
+# same job list and step commands. Platform Setup steps (named Setup…) are
+# free to differ.
+
 jobs:
   check:
     name: Check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: 1.100.1
           components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@v2
-      - name: Format
-        run: cargo fmt --all --check
-      - name: Clippy
-        run: cargo clippy --workspace --all-targets -- -D warnings
-      - name: Test
-        run: cargo test --workspace
+      - name: Setup cache
+        uses: Swatinem/rust-cache@v2
+      - name: Checks
+        run: sh scripts/ci-check.sh
 
   # The golden frames are committed per platform (design 2); Linux has none
   # committed, so the golden test skips with a notice there. This job renders
@@ -36,12 +40,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: 1.100.1
-      - uses: Swatinem/rust-cache@v2
+      - name: Setup cache
+        uses: Swatinem/rust-cache@v2
       - name: Golden frames of this platform
-        run: REEL_UPDATE_GOLDEN=1 cargo test -p reel --test golden
+        run: sh scripts/ci-golden.sh reel
       - name: Upload golden frames
         uses: actions/upload-artifact@v4
         with:
@@ -57,12 +63,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: 1.100.1
-      - uses: Swatinem/rust-cache@v2
+      - name: Setup cache
+        uses: Swatinem/rust-cache@v2
       - name: Golden frames of this platform
-        run: ARTBOARD_UPDATE_GOLDEN=1 cargo test -p artboard --test golden
+        run: sh scripts/ci-golden.sh artboard
       - name: Upload golden frames
         uses: actions/upload-artifact@v4
         with:
@@ -81,11 +89,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: 1.100.1
           components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@v2
+      - name: Setup cache
+        uses: Swatinem/rust-cache@v2
       - name: Feature combinations
         run: sh scripts/features.sh
 
@@ -104,10 +114,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: 1.100.1
           targets: wasm32-unknown-unknown
-      - uses: Swatinem/rust-cache@v2
+      - name: Setup cache
+        uses: Swatinem/rust-cache@v2
       - name: WASM check
         run: sh scripts/wasm-check.sh
