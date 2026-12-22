@@ -1,0 +1,86 @@
+{
+ "tool": "artboard",
+ "hardware": "Apple M4 Max, 16 cores, 128 GB RAM; macOS 26.3.1; load average 7.56 on 16 cores when the runs started and 7.93 after they finished, both below the 8 this measurement gates on",
+ "date": "2026-12-23",
+ "command": "sh benches/analogs/artboard/poster-e2e.sh <contender> per row (20 whole-process runs, median; two runs byte-compared for deterministic; see benches/analogs/artboard/REPRO.md for versions, inputs and the broken-input check). input_chars is the size in characters of each contender's committed input for the same poster; input_tokens_est is characters / 4, an estimate, no tokenizer was run; broken_input_reported is 1 when the tool reports the overlap and the 2.3:1 caption of the committed poster-broken inputs, 0 when it renders them silently.",
+ "results": [
+  {
+   "contender": {
+    "name": "artboard",
+    "version": "0.1.0",
+    "role": "tool"
+   },
+   "measurements": [
+    {
+     "metric": "poster_svg_e2e_ms",
+     "unit": "ms",
+     "value": 4.7,
+     "samples": 20
+    },
+    {
+     "metric": "input_chars",
+     "unit": "chars",
+     "value": 1608.0,
+     "samples": 1
+    },
+    {
+     "metric": "input_tokens_est",
+     "unit": "tokens_est",
+     "value": 402,
+     "samples": 1
+    },
+    {
+     "metric": "broken_input_reported",
+     "unit": "bool",
+     "value": 1,
+     "samples": 1
+    },
+    {
+     "metric": "deterministic",
+     "unit": "bool",
+     "value": 1,
+     "samples": 1
+    }
+   ]
+  },
+  {
+   "contender": {
+    "name": "satori",
+    "version": "0.67.1",
+    "role": "analog"
+   },
+   "measurements": [
+    {
+     "metric": "poster_svg_e2e_ms",
+     "unit": "ms",
+     "value": 209.9,
+     "samples": 20
+    },
+    {
+     "metric": "input_chars",
+     "unit": "chars",
+     "value": 3666.0,
+     "samples": 1
+    },
+    {
+     "metric": "input_tokens_est",
+     "unit": "tokens_est",
+     "value": 916,
+     "samples": 1
+    },
+    {
+     "metric": "broken_input_reported",
+     "unit": "bool",
+     "value": 0,
+     "samples": 1
+    },
+    {
+     "metric": "deterministic",
+     "unit": "bool",
+     "value": 1,
+     "samples": 1
+    }
+   ]
+  }
+ ]
+}
