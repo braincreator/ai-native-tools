@@ -1,0 +1,9 @@
+[output]
+width = 2
+height = 2
+fps = 30
+
+[[scenes]]
+id = "dot"
+duration = 1.0
+background = "#ffffff"

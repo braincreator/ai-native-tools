@@ -1,0 +1,29 @@
+# The overlap silenced with allow and its required reason: the report is
+# clean and the suppressed count carries the rule.
+
+[output]
+width = 800
+height = 600
+
+[[frames]]
+id = "poster"
+
+  [[frames.items]]
+  type = "rect"
+  id = "card"
+  x = 0
+  y = 0
+  w = 100
+  h = 100
+  fill = "#222222"
+
+  [[frames.items]]
+  type = "rect"
+  id = "badge"
+  x = 50
+  y = 50
+  w = 100
+  h = 100
+  fill = "#222222"
+  allow = ["overlap"]
+  reason = "the badge sits on the card's corner on purpose"

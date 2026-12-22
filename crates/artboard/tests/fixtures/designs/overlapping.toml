@@ -1,0 +1,29 @@
+# Two rects that intersect: the overlap rule's fixture for the CLI tests.
+
+[output]
+width = 800
+height = 600
+
+[fonts]
+sans = "../fonts/Inter.ttf"
+
+[[frames]]
+id = "poster"
+
+  [[frames.items]]
+  type = "rect"
+  id = "a"
+  x = 0
+  y = 0
+  w = 100
+  h = 100
+  fill = "#222222"
+
+  [[frames.items]]
+  type = "rect"
+  id = "b"
+  x = 50
+  y = 50
+  w = 100
+  h = 100
+  fill = "#222222"

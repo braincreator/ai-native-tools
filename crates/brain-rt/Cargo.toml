@@ -1,0 +1,188 @@
+[package]
+name = "brain-rt"
+description = "brain-rt: a fast, local runtime for AI agents — text edited by programs, a code-base graph, hybrid text search, local embeddings, a rule engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+# The MCP SDK (`rmcp`, the `mcp` feature) needs Rust 1.88; everything else
+# builds on the workspace's 1.85, so the floor is raised here only for the
+# builds that carry the `brain-rt-mcp` binary.
+rust-version = "1.88"
+# The crate ships three binaries; a bare `cargo run -p brain-rt` picks this
+# one, `--bin brain-rt-serve` selects the daemon and `--bin brain-rt-mcp`
+# the MCP server (the latter only builds with the `mcp` feature).
+default-run = "brain-rt"
+
+# Feature map (the crate builds with no features — see src/lib.rs):
+#   ast    — `astchunks`: splitting source code by its syntax tree
+#            (tree-sitter + nine language grammars). NOTE: the graph
+#            `warpbuild` produces depends on this feature — without `ast`
+#            symbols come from the line-based keyword heuristic (it can
+#            produce a false symbol from a line inside a string literal or
+#            a doc comment), with `ast` from tree-sitter chunk names; the
+#            same input yields a different graph. For exact symbols,
+#            enable `ast`.
+#   onnx   — `embed`, `latent`, `inference`: local text embeddings, weight
+#            manifests, the compute-budget classifier. NOTE: with ort's
+#            default features the prebuilt ONNX Runtime library is
+#            downloaded at build time into a user-level cache outside the
+#            repository (`~/Library/Caches/ort.pyke.io` on macOS,
+#            `~/.cache/ort.pyke.io` on Linux, overridable with
+#            ORT_CACHE_DIR — nothing inside this repository); the
+#            no-download alternatives are documented in src/lib.rs and in
+#            the comment on the `ort` dependency below.
+#   daemon — `daemon` + `watch` (the HTTP daemon and its file watcher);
+#            implies `onnx` because the daemon's engine holds `TextEmbed`.
+#   coreml — Apple CoreML execution provider (`ort/coreml`); implies `onnx`
+#            and is meaningful on Apple silicon only.
+#   mcp    — the `brain-rt-mcp` binary: the five-tool MCP server over
+#            stdio (the official Rust SDK `rmcp`, Apache-2.0; the SDK
+#            needs Rust 1.88, which is why this crate declares its own
+#            `rust-version` below — the workspace keeps 1.85).
+[features]
+default = []
+# mcp: the server (rmcp's defaults bring it and the macros) + the stdio
+# transport (`transport-io`) + a client for the in-process test client.
+# tokio runs the server's loop; the features union with `daemon`'s.
+mcp = ["dep:rmcp", "dep:tokio", "tokio/rt-multi-thread", "tokio/macros"]
+ast = [
+    "dep:tree-sitter",
+    "dep:tree-sitter-python",
+    "dep:tree-sitter-rust",
+    "dep:tree-sitter-typescript",
+    "dep:tree-sitter-javascript",
+    "dep:tree-sitter-go",
+    "dep:tree-sitter-c",
+    "dep:tree-sitter-cpp",
+    "dep:tree-sitter-java",
+    "dep:tree-sitter-ruby",
+    "dep:tree-sitter-bash",
+]
+onnx = ["dep:ort", "dep:tokenizers"]
+# daemon implies onnx: the daemon's engine holds `TextEmbed`. It implies
+# ast too: its text-corpus builders (signature/docstring/units modes) call
+# `astchunks::extract_chunks`/`module_doc` unconditionally.
+daemon = ["dep:tokio", "dep:notify", "onnx", "ast"]
+# CoreML: the EP (ort/coreml) + loading the STATIC model (the fixed
+# batch/seq axes from embed_meta.json static_shapes). The default build
+# (without the feature) keeps the previous CPU path byte-for-byte.
+coreml = ["onnx", "ort/coreml"]
+
+[dependencies]
+# The crate's one error type converts into the agents' contract ContractError
+agent-contract = { path = "../agent-contract" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+schemars = { workspace = true }
+regex = "1"
+sha2 = "0.10"
+rayon = "1"
+# The HTTP daemon: tokio (no new frameworks — no axum/hyper, the transport is our own)
+tokio = { version = "1", features = ["full"], optional = true }
+# watch — notify (the FSEvents backend on macOS), one small new crate
+notify = { version = "9", optional = true }
+# ort: pinned to exactly 2.0.0-rc.15. rc.9 (the old unpinned requirement)
+# does not compile with this code, and a fresh resolution that is not pinned
+# picks a newer release candidate that also fails; only rc.15 builds.
+# ort's default features are kept on purpose: ort-sys downloads the prebuilt
+# ONNX Runtime library at build time into a user-level cache outside this
+# repository (`~/Library/Caches/ort.pyke.io` on macOS, `~/.cache/ort.pyke.io`
+# on Linux, overridable with ORT_CACHE_DIR), which is the out-of-the-box
+# path. To build without the download, use ort's `load-dynamic` feature and
+# point `ORT_DYLIB_PATH` at a
+# locally installed libonnxruntime (loaded at run time), or link a local
+# build at compile time via `ORT_LIB_PATH` / `ORT_LIB_LOCATION` — details in
+# crates/brain-rt/src/lib.rs (section `Features`).
+ort = { version = "=2.0.0-rc.15", optional = true }
+# TextEmbed: the HF tokenizer.json in pure Rust. onig —
+# the regex pre-tokenizers/normalizers (the gemma Metaspace does not need
+# it, but Split patterns and the e5 salt depend on it); progressbar/http
+# are not needed.
+tokenizers = { version = "0.21", default-features = false, features = ["onig"], optional = true }
+tree-sitter = { version = "0.27.2", optional = true }
+tree-sitter-python = { version = "0.25.0", optional = true }
+tree-sitter-rust = { version = "0.24.2", optional = true }
+tree-sitter-typescript = { version = "0.23.2", optional = true }
+tree-sitter-javascript = { version = "0.25.0", optional = true }
+tree-sitter-go = { version = "0.25.0", optional = true }
+tree-sitter-c = { version = "0.24.2", optional = true }
+tree-sitter-cpp = { version = "0.23.4", optional = true }
+tree-sitter-java = { version = "0.23.5", optional = true }
+tree-sitter-ruby = { version = "0.23.1", optional = true }
+tree-sitter-bash = { version = "0.25.1", optional = true }
+# The MCP server's SDK (the `mcp` feature): the official Rust SDK, pinned
+# by the design. Its defaults bring the server and the tool macros;
+# `transport-io` is the stdio transport the binary serves on; `client` is
+# for the in-process test client (design section 7).
+rmcp = { version = "=3.17.0", optional = true, features = ["client", "transport-io"] }
+
+[[bin]]
+name = "brain-rt"
+path = "src/main.rs"
+
+[[bin]]
+name = "brain-rt-serve"
+required-features = ["daemon"]
+
+# The MCP server (design section 5): five tools over stdio. Compiled only
+# with the `mcp` feature, so CLI users never compile the SDK.
+[[bin]]
+name = "brain-rt-mcp"
+required-features = ["mcp"]
+
+# Benchmarks of design section 9, one file per property. harness = false:
+# each prints one line per property (`<name> <value> <unit>`), median over
+# in-process runs timed with std::time::Instant — no criterion, no new
+# dependency. The cold start is measured from a shell
+# (benches/cold_start.sh, twenty runs of the release binary).
+[[bench]]
+name = "rule_engine"
+harness = false
+
+[[bench]]
+name = "graph_query"
+harness = false
+
+[[bench]]
+name = "edit_apply"
+harness = false
+
+# The comparison with aider's search-and-replace format (design section 9):
+# success rates on a corpus of real edits from this repository's history,
+# clean and with drifted context. The corpus is generated by
+# benches/gen_edit_compare_corpus.py and committed next to this bench.
+[[bench]]
+name = "edit_compare"
+harness = false
+
+[dev-dependencies]
+proptest = { workspace = true }
+
+# The examples are measurement scripts named for what they measure.
+# edit-bench needs only the always-built `apply`. embed-bench and
+# embed-smoke run the real ONNX encoder (TextEmbed). daemon-bench and
+# search-quality-bench drive the daemon side (search-quality-bench reads
+# no daemon state, but the manifest builds it under `daemon`, where the
+# encoder is available). static-model-bench calls TextEmbed::static_axes —
+# the method exists only under the `coreml` feature (per its own header
+# the example is run with --features coreml); without this entry
+# `cargo test` builds the example without the feature and fails (E0599).
+[[example]]
+name = "embed-bench"
+required-features = ["onnx"]
+
+[[example]]
+name = "embed-smoke"
+required-features = ["onnx"]
+
+[[example]]
+name = "daemon-bench"
+required-features = ["daemon"]
+
+[[example]]
+name = "search-quality-bench"
+required-features = ["daemon"]
+
+[[example]]
+name = "static-model-bench"
+required-features = ["coreml"]

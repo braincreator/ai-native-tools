@@ -1,0 +1,21 @@
+[output]
+width = 200
+height = 100
+fps = 30
+
+[[scenes]]
+id = "fit"
+duration = 1.0
+
+  [[scenes.items]]
+  type = "row"
+  x = 10
+  y = 10
+  w = 100
+  padding = [0, 20, 0, 20]
+
+  [[scenes.items.items]]
+  type = "rect"
+  w = 60
+  h = 20
+  fill = "#ffffff"

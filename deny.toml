@@ -1,0 +1,26 @@
+# Policy for third-party dependencies. Checked in CI by cargo-deny.
+
+[advisories]
+yanked = "deny"
+
+[licenses]
+confidence-threshold = 0.8
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Unicode-3.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    # brain-rt import: notify 9 (CC0-1.0 — public-domain dedication),
+    # xxhash-rust (BSL-1.0 — Boost, permissive, notice-only),
+    # webpki-root-certs (CDLA-Permissive-2.0 — permissive data license for
+    # root-certificate data). All three texts read; no copyleft.
+    "CC0-1.0",
+    "BSL-1.0",
+    "CDLA-Permissive-2.0",
+]
+
+[bans]
+multiple-versions = "warn"

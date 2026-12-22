@@ -1,0 +1,74 @@
+{
+ "tool": "brain-rt",
+ "hardware": "Apple M4 Max, 16 cores, 128 GB RAM; macOS 26.3.1; the machine was busy with unrelated builds during the run (load average ~260 of 16 cores), which inflates the wall-clock numbers",
+ "date": "2026-12-22",
+ "command": "cargo bench -p brain-rt --bench rule_engine --bench graph_query --bench edit_apply && sh crates/brain-rt/benches/cold_start.sh (bench binaries run in release by cargo bench; cold start = 20 whole-process runs of target/release/brain-rt --version, default-feature build)",
+ "results": [
+  {
+   "contender": {
+    "name": "brain-rt",
+    "version": "0.1.0",
+    "role": "tool"
+   },
+   "measurements": [
+    {
+     "metric": "rule_engine_scan_median",
+     "unit": "ns",
+     "value": 2500.0,
+     "samples": 501
+    },
+    {
+     "metric": "graph_query_10k_median",
+     "unit": "us",
+     "value": 1.709,
+     "samples": 501
+    },
+    {
+     "metric": "edit_apply_10_steps_10kb_median",
+     "unit": "us",
+     "value": 361.917,
+     "samples": 501
+    },
+    {
+     "metric": "cold_start_median",
+     "unit": "ms",
+     "value": 13.1,
+     "samples": 20
+    }
+   ]
+  },
+  {
+   "contender": {
+    "name": "budget-design-section-9",
+    "version": "2026-12-22",
+    "role": "analog"
+   },
+   "measurements": [
+    {
+     "metric": "rule_engine_scan_median",
+     "unit": "ns",
+     "value": 1000.0,
+     "samples": 1
+    },
+    {
+     "metric": "graph_query_10k_median",
+     "unit": "us",
+     "value": 50.0,
+     "samples": 1
+    },
+    {
+     "metric": "edit_apply_10_steps_10kb_median",
+     "unit": "us",
+     "value": 50.0,
+     "samples": 1
+    },
+    {
+     "metric": "cold_start_median",
+     "unit": "ms",
+     "value": 20.0,
+     "samples": 1
+    }
+   ]
+  }
+ ]
+}

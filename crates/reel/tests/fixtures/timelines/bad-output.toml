@@ -1,0 +1,8 @@
+[output]
+width = 0
+height = 100
+fps = 30
+
+[[scenes]]
+id = "a"
+duration = 1.0

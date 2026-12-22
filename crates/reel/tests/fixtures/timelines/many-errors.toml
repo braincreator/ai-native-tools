@@ -1,0 +1,25 @@
+[output]
+width = 800
+height = 450
+fps = 30
+
+[fonts]
+sans = "../fonts/Inter.ttf"
+
+[[scenes]]
+id = "first"
+duration = 1.0
+
+  [[scenes.items]]
+  type = "text"
+  text = "${who} at ${place}"
+  font = "serif"
+  size = 40
+  color = "#ffffff"
+  x = "50%"
+  y = "50%"
+
+[[scenes]]
+id = "second"
+start = 0.5
+duration = 1.0

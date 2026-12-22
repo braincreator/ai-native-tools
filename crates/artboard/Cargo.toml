@@ -1,0 +1,35 @@
+[package]
+name = "artboard"
+description = "Check and export a declarative design file: nine lint rules on real geometry, inspect, and SVG, for people and for AI agents"
+version.workspace = true
+edition.workspace = true
+# The MCP server needs the SDK's Rust 1.88; the workspace stays at 1.85 so
+# users of the libraries and the CLI alone are not forced to upgrade.
+rust-version = "1.88"
+license.workspace = true
+
+[dependencies]
+agent-contract = { path = "../agent-contract" }
+artboard-core = { path = "../artboard-core" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+schemars = { workspace = true }
+# The MCP SDK for the `artboard-mcp` binary, and the async runtime it runs
+# on; both optional, so the CLI alone compiles neither.
+rmcp = { workspace = true, optional = true }
+tokio = { workspace = true, optional = true }
+
+[features]
+mcp = ["dep:rmcp", "dep:tokio"]
+
+[dev-dependencies]
+tokio = { workspace = true }
+
+[[bin]]
+name = "artboard"
+path = "src/main.rs"
+
+[[bin]]
+name = "artboard-mcp"
+path = "src/bin/artboard-mcp.rs"
+required-features = ["mcp"]

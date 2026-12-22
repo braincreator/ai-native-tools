@@ -1,0 +1,17 @@
+[package]
+name = "ship"
+description = "The release pipeline as a graph of content-addressed stages: check, build, then release, demo, video, posts, gate and publish"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+agent-contract = { path = "../agent-contract" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+schemars = { workspace = true }
+sha2 = "0.10"
+# Bin discovery for the build stage: reading the crate manifests' [[bin]]
+# tables. toml is already a workspace dependency of reel and reel-core.
+toml = { workspace = true }

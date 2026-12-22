@@ -1,0 +1,548 @@
+{
+ "entries": [
+  {
+   "path": "library/alloc/src/collections/btree/map.rs",
+   "text": "Source file 'map' of the collections/btree module in the alloc crate of the Rust standard library."
+  },
+  {
+   "path": "library/alloc/src/ffi/mod.rs",
+   "text": "Utilities related to FFI bindings.."
+  },
+  {
+   "path": "library/alloc/src/string.rs",
+   "text": "A UTF-8–encoded, growable string.."
+  },
+  {
+   "path": "library/alloc/src/vec/sve_retain.rs",
+   "text": "SVE-accelerated Vec::retain_mut implementation.."
+  },
+  {
+   "path": "library/compiler-builtins/crates/util/src/main.rs",
+   "text": "Helper CLI utility for common tasks.."
+  },
+  {
+   "path": "library/compiler-builtins/libm/configure.rs",
+   "text": "Common configuration shared by multiple crates in the workspace.."
+  },
+  {
+   "path": "library/compiler-builtins/libm/src/math/support/big.rs",
+   "text": "Integers used for wide operations, larger than u128.."
+  },
+  {
+   "path": "library/core/src/borrow.rs",
+   "text": "Utilities for working with borrowed data.."
+  },
+  {
+   "path": "library/core/src/ffi/primitives.rs",
+   "text": "Defines primitive types that match Cs type definitions for FFI compatibility.."
+  },
+  {
+   "path": "library/core/src/ffi/va_list.rs",
+   "text": "Cs variable arguments Better known as varargs.."
+  },
+  {
+   "path": "library/core/src/index.rs",
+   "text": "Helper types for indexing slices.."
+  },
+  {
+   "path": "library/core/src/io/error/repr_unpacked.rs",
+   "text": "This is a fairly simple unpacked error representation thats used on."
+  },
+  {
+   "path": "library/core/src/num/imp/bignum.rs",
+   "text": "Custom arbitrary-precision number (bignum) implementation.."
+  },
+  {
+   "path": "library/core/src/num/imp/dec2flt/slow.rs",
+   "text": "Slow, fallback algorithm for cases the Eisel-Lemire algorithm cannot round.."
+  },
+  {
+   "path": "library/core/src/num/imp/overflow_panic.rs",
+   "text": "Functions for panicking on overflow.."
+  },
+  {
+   "path": "library/core/src/prelude/mod.rs",
+   "text": "The core prelude This module is intended for users of core which do not link to std as well.."
+  },
+  {
+   "path": "library/core/src/slice/sort/stable/drift.rs",
+   "text": "This module contains the hybrid top-level loop combining bottom-up Mergesort with top-down."
+  },
+  {
+   "path": "library/core/src/str/converts.rs",
+   "text": "Ways to create a str from bytes slice.."
+  },
+  {
+   "path": "library/hashbrown/src/lib.rs",
+   "text": "This crate provides the implementation of the standard library HashMap and HashSet types."
+  },
+  {
+   "path": "library/portable-simd/crates/core_simd/src/simd/prelude.rs",
+   "text": "The portable SIMD prelude.."
+  },
+  {
+   "path": "library/proc_macro/src/bridge/buffer.rs",
+   "text": "Buffer management for same-process client<->server communication.."
+  },
+  {
+   "path": "library/proc_macro/src/bridge/symbol.rs",
+   "text": "Client-side interner used for symbols.."
+  },
+  {
+   "path": "library/std/src/backtrace.rs",
+   "text": "Support for capturing a stack backtrace of an OS thread."
+  },
+  {
+   "path": "library/std/src/collections/mod.rs",
+   "text": "Collection types. Rusts standard collection library provides efficient implementations of the."
+  },
+  {
+   "path": "library/std/src/env.rs",
+   "text": "Inspection and manipulation of the processs environment.."
+  },
+  {
+   "path": "library/std/src/ffi/c_str.rs",
+   "text": "CStr, CString, and related types.."
+  },
+  {
+   "path": "library/std/src/fs.rs",
+   "text": "Filesystem manipulation operations.."
+  },
+  {
+   "path": "library/std/src/io/mod.rs",
+   "text": "Traits, helpers, and type definitions for core I/O functionality.."
+  },
+  {
+   "path": "library/std/src/net/mod.rs",
+   "text": "Networking primitives for TCP/UDP communication.."
+  },
+  {
+   "path": "library/std/src/os/aix/fs.rs",
+   "text": "AIX specific extensions to primitives in the std::fs module.."
+  },
+  {
+   "path": "library/std/src/os/fortanix_sgx/arch.rs",
+   "text": "SGX-specific access to architectural features.."
+  },
+  {
+   "path": "library/std/src/os/hermit/ffi.rs",
+   "text": "Hermit-specific extension to the primitives in the std::ffi module."
+  },
+  {
+   "path": "library/std/src/os/linux/raw.rs",
+   "text": "Linux-specific raw type definitions.."
+  },
+  {
+   "path": "library/std/src/os/solaris/net.rs",
+   "text": "solaris-specific networking functionality.."
+  },
+  {
+   "path": "library/std/src/os/unix/net/mod.rs",
+   "text": "Unix-specific networking functionality.."
+  },
+  {
+   "path": "library/std/src/os/windows/mod.rs",
+   "text": "Platform-specific extensions to std for Windows.."
+  },
+  {
+   "path": "library/std/src/process.rs",
+   "text": "A module for working with processes.."
+  },
+  {
+   "path": "library/std/src/sync/mpmc/zero.rs",
+   "text": "Zero-capacity channel.."
+  },
+  {
+   "path": "library/std/src/sync/mpsc.rs",
+   "text": "Multi-producer, single-consumer FIFO queue communication primitives.."
+  },
+  {
+   "path": "library/std/src/sync/once_lock.rs",
+   "text": "Source file 'once_lock' of the std/sync module in the std crate of the Rust standard library."
+  },
+  {
+   "path": "library/std/src/sys/args/unix.rs",
+   "text": "Global initialization and retrieval of command line arguments.."
+  },
+  {
+   "path": "library/std/src/sys/os_str/bytes.rs",
+   "text": "The underlying OsString/OsStr implementation on Unix and many other."
+  },
+  {
+   "path": "library/std/src/sys/pal/uefi/mod.rs",
+   "text": "Platform-specific extensions to std for UEFI platforms.."
+  },
+  {
+   "path": "library/std/src/sys/pal/windows/api.rs",
+   "text": "Safe(r) wrappers around Windows API functions.."
+  },
+  {
+   "path": "library/std/src/sys/pal/windows/c.rs",
+   "text": "C definitions used by libnative that dont belong in liblibc."
+  },
+  {
+   "path": "library/std/src/sys/paths/unix.rs",
+   "text": "Implementation of std::os functionality for unix systems."
+  },
+  {
+   "path": "library/std/src/sys/random/linux.rs",
+   "text": "Random data generation with the Linux kernel.."
+  },
+  {
+   "path": "library/std/src/sys/sync/thread_parking/darwin.rs",
+   "text": "Thread parking for Darwin-based systems.."
+  },
+  {
+   "path": "library/std/src/sys/thread_local/key/racy.rs",
+   "text": "A LazyKey implementation using racy initialization.."
+  },
+  {
+   "path": "library/std/src/thread/mod.rs",
+   "text": "Native threads. The threading model."
+  },
+  {
+   "path": "library/std/src/time.rs",
+   "text": "Temporal quantification. Examples."
+  },
+  {
+   "path": "library/std_detect/src/detect/os/aarch64.rs",
+   "text": "Run-time feature detection for Aarch64 on any OS that emulates the mrs instruction.."
+  },
+  {
+   "path": "library/std_detect/src/detect/os/linux/powerpc.rs",
+   "text": "Run-time feature detection for PowerPC on Linux.."
+  },
+  {
+   "path": "library/std_detect/src/detect/os/x86.rs",
+   "text": "x86 run-time feature detection is OS independent.."
+  },
+  {
+   "path": "library/stdarch/crates/core_arch/src/aarch64/mod.rs",
+   "text": "AArch64 intrinsics. The reference for NEON is Arms NEON Intrinsics Referencearm_ref. The."
+  },
+  {
+   "path": "library/stdarch/crates/core_arch/src/nvptx/mod.rs",
+   "text": "NVPTX intrinsics (experimental)."
+  },
+  {
+   "path": "library/stdarch/crates/core_arch/src/x86/avx512vp2intersect.rs",
+   "text": "Vector Pair Intersection to a Pair of Mask Registers (VP2INTERSECT)."
+  },
+  {
+   "path": "library/stdarch/crates/core_arch/src/x86/rtm.rs",
+   "text": "Intels Restricted Transactional Memory (RTM).."
+  },
+  {
+   "path": "library/stdarch/crates/core_arch/src/x86_64/abm.rs",
+   "text": "Advanced Bit Manipulation (ABM) instructions."
+  },
+  {
+   "path": "library/stdarch/crates/core_arch/src/x86_64/sse2.rs",
+   "text": "x86_64s Streaming SIMD Extensions 2 (SSE2)."
+  }
+ ],
+ "n_queries": 60,
+ "queries": [
+  {
+   "expected": "library/std/src/ffi/c_str.rs",
+   "kind": "mlang",
+   "q": "c string cstr cstring nul terminator"
+  },
+  {
+   "expected": "library/core/src/ffi/va_list.rs",
+   "kind": "mlang",
+   "q": "c variable arguments varargs"
+  },
+  {
+   "expected": "library/core/src/ffi/primitives.rs",
+   "kind": "mlang",
+   "q": "primitive types matching c definitions ffi compatibility"
+  },
+  {
+   "expected": "library/std/src/backtrace.rs",
+   "kind": "mlang",
+   "q": "capture stack backtrace os thread"
+  },
+  {
+   "expected": "library/std/src/sys/pal/windows/api.rs",
+   "kind": "mlang",
+   "q": "windows api wrappers"
+  },
+  {
+   "expected": "library/std/src/sys/pal/windows/c.rs",
+   "kind": "mlang",
+   "q": "c definitions libnative windows"
+  },
+  {
+   "expected": "library/std_detect/src/detect/os/x86.rs",
+   "kind": "mlang",
+   "q": "x86 runtime cpu feature detection"
+  },
+  {
+   "expected": "library/std/src/process.rs",
+   "kind": "mlang",
+   "q": "working with processes spawn abort"
+  },
+  {
+   "expected": "library/std/src/time.rs",
+   "kind": "code",
+   "q": "need code that handles temporal quantification"
+  },
+  {
+   "expected": "library/std/src/net/mod.rs",
+   "kind": "code",
+   "q": "need code that handles tcp udp"
+  },
+  {
+   "expected": "library/std/src/fs.rs",
+   "kind": "code",
+   "q": "need code that handles filesystem operations"
+  },
+  {
+   "expected": "library/std/src/sync/mpsc.rs",
+   "kind": "code",
+   "q": "need code that handles multi producer"
+  },
+  {
+   "expected": "library/std/src/collections/mod.rs",
+   "kind": "code",
+   "q": "need code that handles collection efficient"
+  },
+  {
+   "expected": "library/alloc/src/string.rs",
+   "kind": "code",
+   "q": "need code that handles utf encoded"
+  },
+  {
+   "expected": "library/std/src/io/mod.rs",
+   "kind": "code",
+   "q": "need code that handles traits helpers"
+  },
+  {
+   "expected": "library/std/src/env.rs",
+   "kind": "code",
+   "q": "need code that handles inspection processs"
+  },
+  {
+   "expected": "library/alloc/src/collections/btree/map.rs",
+   "kind": "code",
+   "q": "need code that handles btree map"
+  },
+  {
+   "expected": "library/std/src/sync/once_lock.rs",
+   "kind": "code",
+   "q": "need code that handles sync once_lock"
+  },
+  {
+   "expected": "library/alloc/src/ffi/mod.rs",
+   "kind": "registry",
+   "q": "utilities related bindings ffi"
+  },
+  {
+   "expected": "library/alloc/src/vec/sve_retain.rs",
+   "kind": "registry",
+   "q": "sve accelerated vec retain_mut"
+  },
+  {
+   "expected": "library/compiler-builtins/crates/util/src/main.rs",
+   "kind": "registry",
+   "q": "helper cli utility common"
+  },
+  {
+   "expected": "library/compiler-builtins/libm/configure.rs",
+   "kind": "registry",
+   "q": "common configuration shared multiple"
+  },
+  {
+   "expected": "library/compiler-builtins/libm/src/math/support/big.rs",
+   "kind": "registry",
+   "q": "integers wide operations larger"
+  },
+  {
+   "expected": "library/core/src/borrow.rs",
+   "kind": "registry",
+   "q": "utilities working borrowed data"
+  },
+  {
+   "expected": "library/core/src/index.rs",
+   "kind": "registry",
+   "q": "helper indexing slices"
+  },
+  {
+   "expected": "library/core/src/io/error/repr_unpacked.rs",
+   "kind": "registry",
+   "q": "fairly simple unpacked error"
+  },
+  {
+   "expected": "library/core/src/num/imp/bignum.rs",
+   "kind": "registry",
+   "q": "custom arbitrary precision number"
+  },
+  {
+   "expected": "library/core/src/num/imp/dec2flt/slow.rs",
+   "kind": "registry",
+   "q": "slow fallback algorithm cases"
+  },
+  {
+   "expected": "library/core/src/num/imp/overflow_panic.rs",
+   "kind": "registry",
+   "q": "panicking overflow"
+  },
+  {
+   "expected": "library/core/src/prelude/mod.rs",
+   "kind": "registry",
+   "q": "prelude intended users link"
+  },
+  {
+   "expected": "library/core/src/slice/sort/stable/drift.rs",
+   "kind": "registry",
+   "q": "hybrid top level loop"
+  },
+  {
+   "expected": "library/core/src/str/converts.rs",
+   "kind": "registry",
+   "q": "ways create str bytes"
+  },
+  {
+   "expected": "library/hashbrown/src/lib.rs",
+   "kind": "registry",
+   "q": "hashmap hashset"
+  },
+  {
+   "expected": "library/portable-simd/crates/core_simd/src/simd/prelude.rs",
+   "kind": "registry",
+   "q": "portable simd prelude"
+  },
+  {
+   "expected": "library/proc_macro/src/bridge/buffer.rs",
+   "kind": "registry",
+   "q": "buffer management process client"
+  },
+  {
+   "expected": "library/proc_macro/src/bridge/symbol.rs",
+   "kind": "registry",
+   "q": "client side interner symbols"
+  },
+  {
+   "expected": "library/std/src/os/aix/fs.rs",
+   "kind": "registry",
+   "q": "aix specific extensions primitives"
+  },
+  {
+   "expected": "library/std/src/os/fortanix_sgx/arch.rs",
+   "kind": "registry",
+   "q": "sgx access architectural specific"
+  },
+  {
+   "expected": "library/std/src/os/hermit/ffi.rs",
+   "kind": "registry",
+   "q": "hermit extension specific primitives"
+  },
+  {
+   "expected": "library/std/src/os/linux/raw.rs",
+   "kind": "registry",
+   "q": "raw linux specific definitions"
+  },
+  {
+   "expected": "library/std/src/os/solaris/net.rs",
+   "kind": "registry",
+   "q": "solaris specific networking functionality"
+  },
+  {
+   "expected": "library/std/src/os/unix/net/mod.rs",
+   "kind": "registry",
+   "q": "unix specific networking functionality"
+  },
+  {
+   "expected": "library/std/src/os/windows/mod.rs",
+   "kind": "registry",
+   "q": "platform windows specific extensions"
+  },
+  {
+   "expected": "library/std/src/sync/mpmc/zero.rs",
+   "kind": "registry",
+   "q": "zero capacity channel"
+  },
+  {
+   "expected": "library/std/src/sys/args/unix.rs",
+   "kind": "registry",
+   "q": "global initialization retrieval command"
+  },
+  {
+   "expected": "library/std/src/sys/os_str/bytes.rs",
+   "kind": "registry",
+   "q": "underlying osstring osstr many"
+  },
+  {
+   "expected": "library/std/src/sys/pal/uefi/mod.rs",
+   "kind": "registry",
+   "q": "platform uefi platforms specific"
+  },
+  {
+   "expected": "library/std/src/sys/paths/unix.rs",
+   "kind": "registry",
+   "q": "functionality unix systems"
+  },
+  {
+   "expected": "library/std/src/sys/random/linux.rs",
+   "kind": "registry",
+   "q": "random data generation kernel"
+  },
+  {
+   "expected": "library/std/src/sys/sync/thread_parking/darwin.rs",
+   "kind": "registry",
+   "q": "thread parking darwin systems"
+  },
+  {
+   "expected": "library/std/src/sys/thread_local/key/racy.rs",
+   "kind": "registry",
+   "q": "lazykey racy initialization"
+  },
+  {
+   "expected": "library/std/src/thread/mod.rs",
+   "kind": "registry",
+   "q": "native threads threading model"
+  },
+  {
+   "expected": "library/std_detect/src/detect/os/aarch64.rs",
+   "kind": "registry",
+   "q": "aarch64 emulates mrs instruction"
+  },
+  {
+   "expected": "library/std_detect/src/detect/os/linux/powerpc.rs",
+   "kind": "registry",
+   "q": "powerpc run time detection"
+  },
+  {
+   "expected": "library/stdarch/crates/core_arch/src/aarch64/mod.rs",
+   "kind": "registry",
+   "q": "aarch64 intrinsics reference neon"
+  },
+  {
+   "expected": "library/stdarch/crates/core_arch/src/nvptx/mod.rs",
+   "kind": "registry",
+   "q": "nvptx intrinsics experimental"
+  },
+  {
+   "expected": "library/stdarch/crates/core_arch/src/x86/avx512vp2intersect.rs",
+   "kind": "registry",
+   "q": "vector pair intersection mask"
+  },
+  {
+   "expected": "library/stdarch/crates/core_arch/src/x86/rtm.rs",
+   "kind": "registry",
+   "q": "intels restricted transactional memory"
+  },
+  {
+   "expected": "library/stdarch/crates/core_arch/src/x86_64/abm.rs",
+   "kind": "registry",
+   "q": "advanced bit abm instructions"
+  },
+  {
+   "expected": "library/stdarch/crates/core_arch/src/x86_64/sse2.rs",
+   "kind": "registry",
+   "q": "x86_64s streaming simd sse2"
+  }
+ ],
+ "schema": "golden/search/1"
+}

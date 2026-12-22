@@ -1,0 +1,11 @@
+# A timeline with no [fonts] table and no text item: valid everywhere,
+# refused only by contact-sheet, whose tiles need a font to be labelled.
+[output]
+width = 100
+height = 100
+fps = 30
+
+[[scenes]]
+id = "quiet"
+duration = 1.0
+background = "#101010"

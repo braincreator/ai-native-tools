@@ -1,0 +1,113 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.100.1
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Test
+        run: cargo test --workspace
+
+  # The golden frames are committed per platform (design 2); Linux has none
+  # committed, so the golden test skips with a notice there. This job renders
+  # the frames for its platform anyway and offers them as an artifact, ready
+  # to commit as the next platform's references. It needs no other job, so
+  # the artifact exists on every run, whether the tests pass or not.
+  golden-frames:
+    name: Golden frames
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.100.1
+      - uses: Swatinem/rust-cache@v2
+      - name: Golden frames of this platform
+        run: REEL_UPDATE_GOLDEN=1 cargo test -p reel --test golden
+      - name: Upload golden frames
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-${{ runner.os }}-${{ runner.arch }}
+          path: crates/reel/tests/fixtures/golden/
+          if-no-files-found: error
+
+  # artboard's golden SVG and PNG, offered for committing the same way: a
+  # platform whose references are not committed skips the comparison, and
+  # this job renders its files anyway.
+  artboard-golden:
+    name: artboard golden frames
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.100.1
+      - uses: Swatinem/rust-cache@v2
+      - name: Golden frames of this platform
+        run: ARTBOARD_UPDATE_GOLDEN=1 cargo test -p artboard --test golden
+      - name: Upload golden frames
+        uses: actions/upload-artifact@v4
+        with:
+          name: artboard-golden-${{ runner.os }}-${{ runner.arch }}
+          path: crates/artboard/tests/fixtures/golden/
+          if-no-files-found: error
+
+  # Every feature combination of brain-rt, as scripts/features.sh defines
+  # them: cargo check over all eight ast/onnx/daemon combinations, clippy and
+  # tests for the default and the all-features sets, tests per single
+  # feature. The sets that include `onnx` download the ONNX Runtime library
+  # from its vendor's CDN (ort-sys download-binaries) at build time, into a
+  # user-level cache outside the repository.
+  brain-rt-features:
+    name: brain-rt feature combinations
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.100.1
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Feature combinations
+        run: sh scripts/features.sh
+
+  supply-chain:
+    name: Supply chain
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v2
+
+  # reel-core must still build for the browser (reel design 12.6): the
+  # script checks it for wasm32-unknown-unknown with no features and with
+  # every feature the crate has.
+  wasm:
+    name: WASM build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.100.1
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: WASM check
+        run: sh scripts/wasm-check.sh

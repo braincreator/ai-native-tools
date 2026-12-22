@@ -1,0 +1,85 @@
+# The design's example file (2026-12-22-artboard-design.md, section 3), the
+# first committed fixture: `artboard lint` on it prints `ok`. The only change
+# from the design's listing is the font paths, which point at this crate's
+# fixture files (the design's two names share one file, as reel's fixtures
+# do), and the badge the design's section 6.4 adds is omitted: the example
+# stands as written.
+
+[output]
+width = 1200
+height = 1600
+
+[vars]
+product = "artboard"
+
+[fonts]
+sans = "../fonts/Inter.ttf"
+sans_bold = "../fonts/Inter.ttf"
+
+[palette]
+background = "#0f1116"
+ink = "#f0f0f5"
+muted = "#8b93a7"
+accent = [30, 144, 255]
+
+[[frames]]
+id = "poster"
+background = "background"
+grid = 8
+
+  [[frames.items]]
+  type = "text"
+  id = "title"
+  text = "${product}"
+  font = "sans_bold"
+  size = 96
+  color = "ink"
+  x = "8%"
+  y = 128
+  anchor = "top_left"
+
+  [[frames.items]]
+  type = "rect"
+  id = "card"
+  x = 96
+  y = 320
+  w = 480
+  h = 280
+  radius = 16
+  fill = "#161a22"
+  stroke = { color = "muted", width = 1 }
+
+  [[frames.items]]
+  type = "column"
+  id = "facts"
+  x = 96
+  y = 640
+  w = 480
+  gap = 16
+  padding = 24
+  radius = 16
+  fill = "#161a22"
+
+    [[frames.items.items]]
+    type = "text"
+    text = "Vector first"
+    font = "sans_bold"
+    size = 24
+    color = "ink"
+
+    [[frames.items.items]]
+    type = "text"
+    text = "One file, one picture, one checker."
+    font = "sans"
+    size = 16
+    color = "muted"
+    w = 400
+
+  [[frames.items]]
+  type = "connector"
+  id = "link"
+  from = "title"
+  to = "card"
+  route = "elbow"
+  arrow = "end"
+  stroke = { color = "accent", width = 2 }

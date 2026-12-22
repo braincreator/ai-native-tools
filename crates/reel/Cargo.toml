@@ -1,0 +1,46 @@
+[package]
+name = "reel"
+description = "Render a timeline file to frames and video, for people and for AI agents"
+version.workspace = true
+edition.workspace = true
+# The MCP server needs the SDK's Rust 1.88; the workspace stays at 1.85 so
+# users of the libraries and the CLI alone are not forced to upgrade.
+rust-version = "1.88"
+license.workspace = true
+
+[dependencies]
+agent-contract = { path = "../agent-contract" }
+reel-core = { path = "../reel-core" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+schemars = { workspace = true }
+toml = { workspace = true }
+rmcp = { workspace = true, optional = true }
+# The async runtime the MCP server runs on.
+tokio = { workspace = true, optional = true }
+
+[features]
+mcp = ["dep:rmcp", "dep:tokio"]
+
+[dev-dependencies]
+tokio = { workspace = true }
+
+[[bin]]
+name = "reel"
+path = "src/main.rs"
+
+[[bin]]
+name = "reel-mcp"
+path = "src/bin/reel-mcp.rs"
+required-features = ["mcp"]
+
+# The benchmark of the design's validate budget (design section 8),
+# harness = false: the bench prints one line (`<name> <value> <unit>`), the
+# median over in-process runs timed with std::time::Instant — no criterion,
+# no new dependency, the way the brain-rt benches do it. The two whole-
+# process budgets (cold start, `frame --scale 0.25` end to end) are measured
+# from the shell, by benches/cold_start.sh and benches/frame_e2e.sh, which
+# time target/release/reel — no Cargo entry for those.
+[[bench]]
+name = "validate"
+harness = false

@@ -1,0 +1,19 @@
+# A pixel value off the frame's grid: the off_grid warning's fixture, so
+# the CLI tests can pin the warning-only exit code.
+
+[output]
+width = 800
+height = 600
+
+[[frames]]
+id = "poster"
+grid = 8
+
+  [[frames.items]]
+  type = "rect"
+  id = "card"
+  x = 101
+  y = 104
+  w = 100
+  h = 100
+  fill = "#222222"

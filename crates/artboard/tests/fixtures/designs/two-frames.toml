@@ -1,0 +1,29 @@
+# Two frames: the file-per-frame export and the --frame filter's fixture.
+
+[output]
+width = 200
+height = 200
+
+[[frames]]
+id = "first"
+
+  [[frames.items]]
+  type = "rect"
+  id = "a"
+  x = 10
+  y = 10
+  w = 50
+  h = 50
+  fill = "#222222"
+
+[[frames]]
+id = "second"
+
+  [[frames.items]]
+  type = "rect"
+  id = "b"
+  x = 100
+  y = 100
+  w = 50
+  h = 50
+  fill = "#222222"

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400">
+  <rect x="0.00" y="0.00" width="640.00" height="400.00" fill="#10141c"></rect>
+  <text x="32.00" y="62.84" font-family="Inter" font-size="32.00" fill="#f2f5f9">artboard</text>
+  <rect x="32.00" y="96.00" width="576.00" height="256.00" fill="none"></rect>
+  <rect x="32.00" y="96.00" width="280.00" height="120.00" rx="12.00" ry="12.00" fill="#1b222c"></rect>
+  <text x="48.00" y="127.42" font-family="Inter" font-size="16.00" fill="#9aa7b8">uptime</text>
+  <text x="48.00" y="158.19" font-family="Inter" font-size="28.00" fill="#1e90ff">4d 2h</text>
+  <rect x="328.00" y="96.00" width="280.00" height="120.00" rx="12.00" ry="12.00" fill="#1b222c"></rect>
+  <text x="344.00" y="127.42" font-family="Inter" font-size="16.00" fill="#9aa7b8">requests</text>
+  <text x="344.00" y="158.19" font-family="Inter" font-size="28.00" fill="#f2f5f9">1 204</text>
+  <rect x="32.00" y="232.00" width="280.00" height="120.00" rx="12.00" ry="12.00" fill="#1b222c"></rect>
+  <text x="48.00" y="263.42" font-family="Inter" font-size="16.00" fill="#9aa7b8">errors</text>
+  <text x="48.00" y="294.19" font-family="Inter" font-size="28.00" fill="#f2f5f9">3</text>
+  <rect x="328.00" y="232.00" width="280.00" height="120.00" rx="12.00" ry="12.00" fill="#1b222c"></rect>
+  <text x="344.00" y="263.42" font-family="Inter" font-size="16.00" fill="#9aa7b8">p95</text>
+  <text x="344.00" y="294.19" font-family="Inter" font-size="28.00" fill="#1e90ff">82 ms</text>
+</svg>

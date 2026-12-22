@@ -1,0 +1,50 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/agent-contract",
+    "crates/layout-core",
+    "crates/artboard-core",
+    "crates/artboard",
+    "crates/reel",
+    "crates/reel-core",
+    "crates/brain-rt",
+    "crates/ship",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "Apache-2.0"
+
+[workspace.dependencies]
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+schemars = "1.2.3"
+toml = "1.2.3"
+# The shared value model of reel and artboard (values, anchors, colors, text
+# measuring); reel-core re-exports what it used to own.
+layout-core = { path = "crates/layout-core" }
+tiny-skia = "0.12.0"
+cosmic-text = "0.19.0"
+png = "0.18.1"
+image = { version = "0.25.9", default-features = false, features = ["png", "jpeg"] }
+proptest = "1.12.0"
+# The MCP SDK for the `reel-mcp` binary. Apache-2.0; needs Rust 1.88, which
+# the `reel` crate declares itself, so the workspace stays at 1.85.
+rmcp = { version = "=3.17.0", default-features = false, features = [
+    "server",
+    "client",
+    "macros",
+    "transport-io",
+] }
+# dev-dependency of the `reel` crate's MCP tests: the SDK's own client over
+# an in-memory duplex transport.
+tokio = { version = "1.48.0", default-features = false, features = [
+    "macros",
+    "rt",
+    "rt-multi-thread",
+    "io-util",
+    "sync",
+    "time",
+] }

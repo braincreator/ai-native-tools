@@ -1,0 +1,38 @@
+{
+ "tool": "brain-rt",
+ "hardware": "Apple M4 Max, 16 cores, 128 GB RAM; macOS 26.3.1; the machine was quiet during this re-measurement (the first committed run had executed at load average ~260 of 16 cores, which inflated its wall-clock medians)",
+ "date": "2026-12-22",
+ "command": "sh crates/brain-rt/benches/search_floor.sh apply_program crates — the two commands do different work over the same file set, and both numbers are kept: ripgrep `rg -c apply_program crates -g '*.{py,js,ts,tsx,jsx,rs,go,java,kt,c,h,cpp,hpp,cs,rb,php,sh,md}'` counts raw text matches with its own defaults, no graph and no index; brain-rt `brain-rt search <graph.json> apply_program` reads and parses a prebuilt graph (built once before the timed runs by `brain-rt build crates`: 1792 nodes, 3379 links), builds the trigram index and answers one query, BFS depth 2, limit 10 — the whole pipeline whole-process. The file sets are equal: rg is restricted to the extension list the graph builder covers (the EXTS of crates/brain-rt/src/warpbuild.rs), so the committed multi-megabyte JSON fixtures, which the graph does not include, are not scanned on either side. Whole-process wall time, median of 10 runs each",
+ "results": [
+  {
+   "contender": {
+    "name": "brain-rt",
+    "version": "0.1.0",
+    "role": "tool"
+   },
+   "measurements": [
+    {
+     "metric": "source_search_median",
+     "unit": "ms",
+     "value": 11.5,
+     "samples": 10
+    }
+   ]
+  },
+  {
+   "contender": {
+    "name": "ripgrep",
+    "version": "15.2.0",
+    "role": "analog"
+   },
+   "measurements": [
+    {
+     "metric": "source_search_median",
+     "unit": "ms",
+     "value": 17.5,
+     "samples": 10
+    }
+   ]
+  }
+ ]
+}

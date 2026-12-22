@@ -1,0 +1,98 @@
+{
+ "tool": "reel",
+ "hardware": "Apple M4 Max, 16 cores, 128 GB RAM; macOS 26.3.1; load average 7.87 on 16 cores when the runs started and 7.64 after they finished (both below half the cores); the worse of two rounds",
+ "date": "2026-12-23",
+ "command": "cargo bench -p reel-core --bench frame && cargo bench -p reel --bench validate && sh crates/reel/benches/cold_start.sh && sh crates/reel/benches/frame_e2e.sh (bench binaries run in release by cargo bench; the two shell benches time 20 whole-process runs each of target/release/reel, the default-feature build — cold start = reel validate on the two-scene fixture crates/reel/tests/fixtures/timelines/basic.toml, end to end = frame --scale 0.25 --at 1.0 on the same fixture, writing one temporary PNG). One pass, two rounds back to back per property, no re-measurement; the recorded value is the worse of the two rounds (raster_1080p 5.465/5.450, png_1080p 14.806/14.718, font_load 3.989/0.173, validate_30_scenes 2.508/2.444 ms, cold_start_validate 4.8/4.9 ms, frame_scaled_e2e 6.6/6.7 ms; samples count rounds). The design states no budget for font_load_ms — it is measured only; the budget row repeats its measured value there only because the shared shape requires every analog to carry the tool's metrics, so that entry is not a budget, and the gate (crates/reel/tests/results_files.rs, run on every cargo test --workspace) enforces the five budgets of design section 8 against the tool row, not this row",
+ "results": [
+  {
+   "contender": {
+    "name": "reel",
+    "version": "0.1.0",
+    "role": "tool"
+   },
+   "measurements": [
+    {
+     "metric": "raster_1080p_ms",
+     "unit": "ms",
+     "value": 5.47,
+     "samples": 2
+    },
+    {
+     "metric": "png_1080p_ms",
+     "unit": "ms",
+     "value": 14.8,
+     "samples": 2
+    },
+    {
+     "metric": "font_load_ms",
+     "unit": "ms",
+     "value": 3.99,
+     "samples": 2
+    },
+    {
+     "metric": "validate_30_scenes_ms",
+     "unit": "ms",
+     "value": 2.51,
+     "samples": 2
+    },
+    {
+     "metric": "frame_scaled_e2e_ms",
+     "unit": "ms",
+     "value": 6.7,
+     "samples": 2
+    },
+    {
+     "metric": "cold_start_validate_ms",
+     "unit": "ms",
+     "value": 4.9,
+     "samples": 2
+    }
+   ]
+  },
+  {
+   "contender": {
+    "name": "budget-design-section-8",
+    "version": "2026-12-21",
+    "role": "analog"
+   },
+   "measurements": [
+    {
+     "metric": "raster_1080p_ms",
+     "unit": "ms",
+     "value": 10.0,
+     "samples": 1
+    },
+    {
+     "metric": "png_1080p_ms",
+     "unit": "ms",
+     "value": 50.0,
+     "samples": 1
+    },
+    {
+     "metric": "font_load_ms",
+     "unit": "ms",
+     "value": 3.99,
+     "samples": 1
+    },
+    {
+     "metric": "validate_30_scenes_ms",
+     "unit": "ms",
+     "value": 50.0,
+     "samples": 1
+    },
+    {
+     "metric": "frame_scaled_e2e_ms",
+     "unit": "ms",
+     "value": 80.0,
+     "samples": 1
+    },
+    {
+     "metric": "cold_start_validate_ms",
+     "unit": "ms",
+     "value": 20.0,
+     "samples": 1
+    }
+   ]
+  }
+ ]
+}

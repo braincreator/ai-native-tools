@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1600" viewBox="0 0 1200 1600">
+  <rect x="0.00" y="0.00" width="1200.00" height="1600.00" fill="#0f1116"></rect>
+  <text x="96.00" y="220.52" font-family="Inter" font-size="96.00" fill="#f0f0f5">artboard</text>
+  <rect x="96.00" y="320.00" width="480.00" height="280.00" rx="16.00" ry="16.00" fill="#161a22" stroke="#8b93a7" stroke-width="1.00"></rect>
+  <rect x="96.00" y="640.00" width="480.00" height="112.00" rx="16.00" ry="16.00" fill="#161a22"></rect>
+  <text x="120.00" y="687.13" font-family="Inter" font-size="24.00" fill="#f0f0f5">Vector first</text>
+  <text x="120.00" y="724.22" font-family="Inter" font-size="16.00" fill="#8b93a7">One file, one picture, one checker.</text>
+  <path d="M 289.73 243.20 L 289.73 320.00" stroke="#1e90ff" stroke-width="2.00" fill="none"></path>
+  <path d="M 289.73 320.00 L 286.73 312.00 L 292.73 312.00 Z" fill="#1e90ff"></path>
+</svg>

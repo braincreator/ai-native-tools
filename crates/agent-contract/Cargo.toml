@@ -1,0 +1,19 @@
+[package]
+name = "agent-contract"
+description = "Shared contract for tools that are driven by AI agents: JSON output envelope, exit codes, errors with a fix hint"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+schemars = { workspace = true }
+# Behind the `toml` feature: the located-error helpers for file formats
+# written in TOML (`toml_error`), which the two cores of the repository
+# share. A tool without such a file pays nothing for it.
+toml = { workspace = true, optional = true }
+
+[features]
+toml = ["dep:toml"]

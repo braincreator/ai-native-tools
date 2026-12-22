@@ -1,0 +1,135 @@
+# The stage 4 fixture: a small dashboard — a header and a 2x2 grid of
+# cards — which `artboard lint` prints `ok` on and the golden files draw.
+# The grid is 576 wide in two 280 px columns with a 16 px gap; each card
+# fills its 280x120 cell exactly, so the numbers stay hand-checkable.
+
+[output]
+width = 640
+height = 400
+
+[fonts]
+sans = "../fonts/Inter.ttf"
+
+[palette]
+background = "#10141c"
+card = "#1b222c"
+ink = "#f2f5f9"
+muted = "#9aa7b8"
+accent = [30, 144, 255]
+
+[[frames]]
+id = "dashboard"
+background = "background"
+grid = 8
+
+  [[frames.items]]
+  type = "text"
+  id = "header"
+  text = "artboard"
+  font = "sans"
+  size = 32
+  color = "ink"
+  x = 32
+  y = 32
+
+  [[frames.items]]
+  type = "grid"
+  id = "cards"
+  x = 32
+  y = 96
+  w = 576
+  columns = 2
+  gap = 16
+  row_h = 120
+
+    [[frames.items.items]]
+    type = "column"
+    id = "card_uptime"
+    w = 280
+    h = 120
+    radius = 12
+    fill = "card"
+    padding = 16
+
+      [[frames.items.items.items]]
+      type = "text"
+      text = "uptime"
+      font = "sans"
+      size = 16
+      color = "muted"
+
+      [[frames.items.items.items]]
+      type = "text"
+      text = "4d 2h"
+      font = "sans"
+      size = 28
+      color = "accent"
+
+    [[frames.items.items]]
+    type = "column"
+    id = "card_requests"
+    w = 280
+    h = 120
+    radius = 12
+    fill = "card"
+    padding = 16
+
+      [[frames.items.items.items]]
+      type = "text"
+      text = "requests"
+      font = "sans"
+      size = 16
+      color = "muted"
+
+      [[frames.items.items.items]]
+      type = "text"
+      text = "1 204"
+      font = "sans"
+      size = 28
+      color = "ink"
+
+    [[frames.items.items]]
+    type = "column"
+    id = "card_errors"
+    w = 280
+    h = 120
+    radius = 12
+    fill = "card"
+    padding = 16
+
+      [[frames.items.items.items]]
+      type = "text"
+      text = "errors"
+      font = "sans"
+      size = 16
+      color = "muted"
+
+      [[frames.items.items.items]]
+      type = "text"
+      text = "3"
+      font = "sans"
+      size = 28
+      color = "ink"
+
+    [[frames.items.items]]
+    type = "column"
+    id = "card_p95"
+    w = 280
+    h = 120
+    radius = 12
+    fill = "card"
+    padding = 16
+
+      [[frames.items.items.items]]
+      type = "text"
+      text = "p95"
+      font = "sans"
+      size = 16
+      color = "muted"
+
+      [[frames.items.items.items]]
+      type = "text"
+      text = "82 ms"
+      font = "sans"
+      size = 28
+      color = "accent"

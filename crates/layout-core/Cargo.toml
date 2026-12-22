@@ -1,0 +1,16 @@
+[package]
+name = "layout-core"
+description = "Shared value model of reel and artboard: pixel-or-percent values, anchors, colors, and text shaping and measuring over a closed font set, with no input or output"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+schemars = { workspace = true }
+cosmic-text = { workspace = true }
+
+[dev-dependencies]
+# The unit tests read values and colors through the TOML forms the files use.
+toml = { workspace = true }

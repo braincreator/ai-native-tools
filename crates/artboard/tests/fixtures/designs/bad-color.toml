@@ -1,0 +1,17 @@
+# A malformed color: the INPUT_COLOR fixture for the CLI tests.
+
+[output]
+width = 800
+height = 600
+
+[[frames]]
+id = "poster"
+
+  [[frames.items]]
+  type = "rect"
+  id = "card"
+  x = 0
+  y = 0
+  w = 100
+  h = 100
+  fill = "#12"

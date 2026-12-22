@@ -1,0 +1,65 @@
+[output]
+width = 1920
+height = 1080
+fps = 30
+
+[vars]
+product = "reel"
+version = "0.1.0"
+
+[fonts]
+sans = "../fonts/not-a-font.ttf"
+sans_bold = "../fonts/Inter.ttf"
+mono = "../fonts/JetBrainsMono.ttf"
+emoji = "../fonts/JetBrainsMono.ttf"
+
+[palette]
+background = "#0f1116"
+ink = "#f0f0f5"
+accent = [30, 144, 255]
+
+[animations.fade_in]
+keys = [{ t = 0.0, opacity = 0.0 }, { t = 0.4, opacity = 1.0, ease = "out_cubic" }]
+
+[animations.slide_up]
+keys = [{ t = 0.0, y = "60%" }, { t = 0.5, y = "50%" }]
+
+[[scenes]]
+id = "intro"
+duration = 3.0
+background = "background"
+
+  [[scenes.items]]
+  type = "text"
+  text = "${product} ${version}"
+  font = "sans_bold"
+  fallback = ["emoji"]
+  size = 96
+  color = "ink"
+  x = "50%"
+  y = "50%"
+  anchor = "center"
+  animate = "fade_in"
+
+  [[scenes.items]]
+  type = "rect"
+  x = 80
+  y = 80
+  w = 640
+  h = 260
+  radius = 24
+  fill = { colors = ["accent", "#0a2a55"], direction = "down" }
+  stroke = { color = "ink", width = 3 }
+
+  [[scenes.items.keys]]
+  t = 0.0
+  x = 80
+
+  [[scenes.items.keys]]
+  t = 1.0
+  x = 160
+  ease = "out_quad"
+
+[[scenes]]
+id = "outro"
+duration = 2.0

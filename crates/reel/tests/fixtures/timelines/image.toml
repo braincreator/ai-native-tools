@@ -1,0 +1,18 @@
+[output]
+width = 64
+height = 32
+fps = 30
+
+[[scenes]]
+id = "pic"
+duration = 1.0
+background = { image = "../images/red-blue-4x2.png", fit = "cover" }
+
+  [[scenes.items]]
+  type = "image"
+  path = "../images/red-blue-4x2.png"
+  h = 16
+  fit = "contain"
+  x = "50%"
+  y = "50%"
+  anchor = "center"
