@@ -5,7 +5,7 @@ use std::fmt;
 
 use schemars::JsonSchema;
 use serde::{
-    Deserialize, Deserializer,
+    Deserialize, Deserializer, Serialize,
     de::{self, MapAccess, SeqAccess, Visitor, value::MapAccessDeserializer},
 };
 
@@ -14,7 +14,7 @@ use crate::value::{Anchor, RawValue};
 
 /// The whole timeline as written: the output size, the substitution tables,
 /// and the scenes.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RawTimeline {
     pub output: Output,
@@ -30,7 +30,7 @@ pub struct RawTimeline {
 }
 
 /// The size and frame rate of the video.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Output {
     pub width: u32,
@@ -39,7 +39,7 @@ pub struct Output {
 }
 
 /// One scene: an id, when it runs, what is behind its items, and the items.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RawScene {
     pub id: String,
@@ -88,7 +88,7 @@ fn rooted_items_schema(generator: &mut schemars::generate::SchemaGenerator) -> s
 /// One drawable item: a rectangle, a piece of text, an image, or a `row` or
 /// `column` container, told apart by its `type`. A container carries its
 /// children; the `type` key names the axis the children run along.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum RawItem {
     Rect(RawRect),
@@ -102,7 +102,7 @@ pub enum RawItem {
 /// file need not compute coordinates by hand (design 12.3). The item's
 /// `type` key selects the axis — a `row` lays its children out left to
 /// right, a `column` top to bottom.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RawContainer {
     /// Where the container sits, in pixels or percents of the output. A
@@ -149,7 +149,7 @@ pub struct RawContainer {
 
 /// The four sides of a container's padding, in the order top, right,
 /// bottom, left.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 pub struct Padding(pub [f64; 4]);
 
 impl Default for Padding {
@@ -280,7 +280,7 @@ impl JsonSchema for Padding {
 }
 
 /// Where the children of a container sit across the line.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum CrossAlign {
     #[default]
@@ -291,7 +291,7 @@ pub enum CrossAlign {
 
 /// How an image meets its box, as written. An item draws `stretch` when the
 /// key is absent; a scene background draws `cover`.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum Fit {
     #[default]
@@ -302,7 +302,7 @@ pub enum Fit {
 
 /// An image layer: the file it loads, where it sits, one or both of its
 /// sizes, and how it meets its box.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RawImage {
     /// The path of the image file, relative to the timeline file. `${vars}`
@@ -338,14 +338,14 @@ pub struct RawImage {
 
 /// What is behind a scene's items, as written: a color, a gradient, or an
 /// image with its fit.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub enum RawBackground {
     Fill(RawFill),
     Image(RawBackgroundImage),
 }
 
 /// An image scene background: the file it loads and how it fills the frame.
-#[derive(Debug, Clone, PartialEq, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RawBackgroundImage {
     /// The path of the image file, relative to the timeline file. `${vars}`
@@ -460,7 +460,7 @@ fn gradient_schema(generator: &mut schemars::generate::SchemaGenerator) -> schem
 }
 
 /// A rectangle with optional rounded corners, fill and stroke.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RawRect {
     /// Where the rectangle sits, in pixels or percents of the output. An
@@ -489,7 +489,7 @@ pub struct RawRect {
 }
 
 /// The outline of a rectangle.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RawStroke {
     pub color: RawColor,
@@ -497,7 +497,7 @@ pub struct RawStroke {
 }
 
 /// A piece of text with its font, size and color.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RawText {
     /// Where the text sits, in pixels or percents of the output. An item
@@ -537,7 +537,7 @@ pub use layout_core::Align;
 
 /// A color as written: a hex string or channel numbers. A string that is not
 /// hex is the name of a palette entry, looked up at resolve time.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub enum RawColor {
     Hex(String),
     Channels(Vec<f64>),
@@ -591,7 +591,7 @@ impl JsonSchema for RawColor {
 }
 
 /// A fill: one color, or a linear gradient.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub enum RawFill {
     Color(RawColor),
     Gradient(Box<RawGradient>),
@@ -647,7 +647,7 @@ impl JsonSchema for RawFill {
 
 /// A linear gradient as written: two or more colors and an optional
 /// direction.
-#[derive(Debug, Clone, PartialEq, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RawGradient {
     pub colors: Vec<RawColor>,
@@ -693,7 +693,7 @@ fn raw_keys_schema(generator: &mut schemars::generate::SchemaGenerator) -> schem
 }
 
 /// A named animation: the list of keyframes an item plays.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RawAnimation {
     #[schemars(schema_with = "raw_keys_schema")]
@@ -704,6 +704,31 @@ pub struct RawAnimation {
 mod tests {
     use super::*;
     use crate::error;
+
+    /// The serialization the segment cache hashes: two parses of one text
+    /// give the same bytes, and two values that differ anywhere give
+    /// different bytes. The maps of the model are ordered (`BTreeMap`), the
+    /// fields are in declaration order, and the floats carry serde_json's
+    /// shortest round-trip form, so one build always hashes one value the
+    /// same way.
+    #[test]
+    fn the_serialization_the_cache_hashes_is_stable() {
+        let raw: RawTimeline = error::parse(FULL).unwrap();
+        assert_eq!(
+            serde_json::to_vec(&raw).unwrap(),
+            serde_json::to_vec(&error::parse::<RawTimeline>(FULL).unwrap()).unwrap()
+        );
+        // A percent and its pixel equivalent are different values, and hash
+        // differently: the cache keys on what the file wrote.
+        let percent = FULL.replace("w = 640", "w = \"33.3333%\"");
+        let raw: RawTimeline = error::parse(&percent).unwrap();
+        assert_ne!(
+            serde_json::to_vec(&raw).unwrap(),
+            serde_json::to_vec(&error::parse::<RawTimeline>(FULL).unwrap()).unwrap()
+        );
+        // The per-scene slice the key hashes: one scene alone serializes.
+        serde_json::to_vec(&raw.scenes[0]).unwrap();
+    }
 
     const FULL: &str = r##"
 [output]

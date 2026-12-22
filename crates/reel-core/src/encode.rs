@@ -1,4 +1,4 @@
-//! Pixels to PNG bytes.
+//! Pixels to PNG bytes, and to the raw RGB bytes an encoder pipe takes.
 
 use tiny_skia::Pixmap;
 
@@ -19,6 +19,19 @@ pub fn png(pixmap: &Pixmap) -> Result<Vec<u8>, String> {
         writer.write_image_data(&rgba).map_err(|e| e.to_string())?;
     }
     Ok(out)
+}
+
+/// The pixmap as raw RGB bytes, three per pixel, rows top to bottom with no
+/// padding: what the video adapter streams to its encoder. The alpha is
+/// dropped after the same demultiplication the PNG path applies, so a
+/// translucent frame's colors match what `png` writes.
+pub fn rgb24(pixmap: &Pixmap) -> Vec<u8> {
+    let mut out = Vec::with_capacity(pixmap.width() as usize * pixmap.height() as usize * 3);
+    for pixel in pixmap.pixels() {
+        let c = pixel.demultiply();
+        out.extend_from_slice(&[c.red(), c.green(), c.blue()]);
+    }
+    out
 }
 
 #[cfg(test)]
@@ -68,5 +81,29 @@ mod tests {
             .unwrap();
         reader.next_frame(&mut out).unwrap();
         assert_eq!(&out[..4], &[201, 12, 66, 128]);
+    }
+
+    #[test]
+    fn the_rgb_bytes_are_the_rows_without_alpha() {
+        let bytes = rgb24(&pixmap(Color::from_rgba8(9, 8, 7, 255)));
+        assert_eq!(bytes.len(), 4 * 3 * 3);
+        for pixel in bytes.chunks(3) {
+            assert_eq!(pixel, [9, 8, 7]);
+        }
+    }
+
+    #[test]
+    fn a_translucent_pixel_demultiplies_like_the_png_path() {
+        let bytes = rgb24(&pixmap(Color::from_rgba8(201, 12, 66, 128)));
+        assert_eq!(bytes.len(), 4 * 3 * 3);
+        for pixel in bytes.chunks(3) {
+            assert_eq!(pixel, [201, 12, 66]);
+        }
+    }
+
+    #[test]
+    fn the_same_pixmap_gives_the_same_rgb_bytes() {
+        let pixmap = pixmap(Color::from_rgba8(9, 8, 7, 255));
+        assert_eq!(rgb24(&pixmap), rgb24(&pixmap));
     }
 }

@@ -225,13 +225,12 @@ pub fn plan_with(
     if !(0.0..timeline.duration()).contains(&time) {
         return Ok(None);
     }
-    let Some(scene) = timeline
-        .scenes
-        .iter()
-        .find(|scene| time >= scene.start && time < scene.start + scene.duration)
-    else {
+    // The same scene lookup the frame schedule uses, so a segment's frames
+    // are always planned with the scene the schedule assigned them to.
+    let Some(scene_index) = crate::frames::scene_index_at(timeline, time) else {
         return Ok(None);
     };
+    let scene = &timeline.scenes[scene_index];
     let t = time - scene.start;
     let width = f64::from(timeline.output.width);
     let height = f64::from(timeline.output.height);

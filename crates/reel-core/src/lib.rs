@@ -19,6 +19,7 @@ pub mod contact_sheet;
 pub mod ease;
 pub mod encode;
 pub mod error;
+pub mod frames;
 pub mod layout;
 pub mod plan;
 pub mod raster;
@@ -31,7 +32,8 @@ pub mod validate;
 pub use color::{Color, Direction, Gradient};
 pub use contact_sheet::{CacheSizes, grid, render, tile_times};
 pub use ease::Ease;
-pub use encode::png;
+pub use encode::{png, rgb24};
+pub use frames::{FrameSlot, Frames, render_at, scene_index_at};
 pub use plan::{
     ContainerOp, DrawOp, FramePlan, ImageOp, ImageSizes, LayoutError, NoImages, RectOp,
     TextMeasurer, TextOp, plan, plan_with,

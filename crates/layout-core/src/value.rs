@@ -2,14 +2,14 @@
 //! points an item can be placed by.
 
 use serde::{
-    Deserialize, Deserializer,
+    Deserialize, Deserializer, Serialize,
     de::{self, Visitor},
 };
 use std::fmt;
 
 /// A number in pixels, or a percentage of the whole (the output width for `x`
 /// and `w`, the output height for `y` and `h`).
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize)]
 pub enum RawValue {
     Pixels(f64),
     Percent(f64),
@@ -85,7 +85,9 @@ impl schemars::JsonSchema for RawValue {
 }
 
 /// The point of an item that `x` and `y` place.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, schemars::JsonSchema)]
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum Anchor {
     #[default]
