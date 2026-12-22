@@ -1,0 +1,110 @@
+# The broken input of the "does the tool check anything" comparison: the
+# poster of crates/artboard/tests/fixtures/designs/poster.toml with two
+# deliberate defects, the ones the study names as what models get wrong:
+# 1. the badge (504, 336, 64x32) sits inside the card (96, 320, 480x280)
+#    as a sibling, not a child — `overlap` fires;
+# 2. the caption is #4a5364 text on the #161a22 card, 2.2:1 — `contrast`
+#    fires (needs 4.5).
+# `artboard lint` reports both (poster-broken.lint.txt holds its output);
+# satori, raw SVG and Typst render their equivalents silently, exit 0.
+# The font paths differ from the fixture's because this file lives one
+# directory deeper.
+
+[output]
+width = 1200
+height = 1600
+
+[vars]
+product = "artboard"
+
+[fonts]
+sans = "../../../crates/artboard/tests/fixtures/fonts/Inter.ttf"
+sans_bold = "../../../crates/artboard/tests/fixtures/fonts/Inter.ttf"
+
+[palette]
+background = "#0f1116"
+ink = "#f0f0f5"
+muted = "#8b93a7"
+accent = [30, 144, 255]
+
+[[frames]]
+id = "poster"
+background = "background"
+grid = 8
+
+  [[frames.items]]
+  type = "text"
+  id = "title"
+  text = "${product}"
+  font = "sans_bold"
+  size = 96
+  color = "ink"
+  x = "8%"
+  y = 128
+  anchor = "top_left"
+
+  [[frames.items]]
+  type = "rect"
+  id = "card"
+  x = 96
+  y = 320
+  w = 480
+  h = 280
+  radius = 16
+  fill = "#161a22"
+  stroke = { color = "muted", width = 1 }
+
+  [[frames.items]]
+  type = "rect"
+  id = "badge"
+  x = 504
+  y = 336
+  w = 64
+  h = 32
+  radius = 8
+  fill = "#10141c"
+
+  [[frames.items]]
+  type = "text"
+  id = "caption"
+  text = "barely readable"
+  font = "sans"
+  size = 16
+  color = "#4a5364"
+  x = 120
+  y = 560
+
+  [[frames.items]]
+  type = "column"
+  id = "facts"
+  x = 96
+  y = 640
+  w = 480
+  gap = 16
+  padding = 24
+  radius = 16
+  fill = "#161a22"
+
+    [[frames.items.items]]
+    type = "text"
+    text = "Vector first"
+    font = "sans_bold"
+    size = 24
+    color = "ink"
+
+    [[frames.items.items]]
+    type = "text"
+    text = "One file, one picture, one checker."
+    font = "sans"
+    size = 16
+    color = "muted"
+    w = 400
+
+  [[frames.items]]
+  type = "connector"
+  id = "link"
+  from = "title"
+  to = "card"
+  route = "elbow"
+  arrow = "end"
+  stroke = { color = "accent", width = 2 }

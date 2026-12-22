@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1600" viewBox="0 0 1200 1600">
+  <!-- The broken input of the "does the tool check anything" comparison,
+       in raw SVG: the hand-written poster with the badge inside the card
+       and the caption at 2.3:1 on the card. resvg renders it, exit 0,
+       and says nothing — the defects are the reader's problem. -->
+  <rect x="0" y="0" width="1200" height="1600" fill="#0f1116"/>
+  <text x="96" y="220.5" font-family="Inter, sans-serif" font-size="96" font-weight="700" fill="#f0f0f5">artboard</text>
+  <rect x="96" y="320" width="480" height="280" rx="16" fill="#161a22" stroke="#8b93a7" stroke-width="1"/>
+  <rect x="504" y="336" width="64" height="32" rx="8" fill="#10141c"/>
+  <text x="120" y="583.5" font-family="Inter, sans-serif" font-size="16" fill="#4a5364">barely readable</text>
+  <path d="M 289.7 243.2 L 289.7 312" stroke="#1e90ff" stroke-width="2" fill="none"/>
+  <path d="M 289.7 320 L 286.7 312 L 292.7 312 Z" fill="#1e90ff"/>
+  <rect x="96" y="640" width="480" height="112" rx="16" fill="#161a22"/>
+  <text x="120" y="687.1" font-family="Inter, sans-serif" font-size="24" font-weight="700" fill="#f0f0f5">Vector first</text>
+  <text x="120" y="724.2" font-family="Inter, sans-serif" font-size="16" fill="#8b93a7">One file, one picture, one checker.</text>
+</svg>

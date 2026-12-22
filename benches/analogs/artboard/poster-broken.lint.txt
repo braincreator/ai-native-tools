@@ -1,0 +1,10 @@
+$ artboard lint benches/analogs/artboard/poster-broken.toml
+error overlap: items `card` and `badge` overlap by 2048 px² in frame `poster`
+  hint: separate the items, or silence the pair with allow = ["overlap"] and a reason on one of them
+error overlap: items `card` and `caption` overlap by 2255.6 px² in frame `poster`
+  hint: separate the items, or silence the pair with allow = ["overlap"] and a reason on one of them
+warning radius: items `card` and `badge` use radii 16 px and 8 px
+  hint: use one radius for siblings
+warning contrast: text `caption` on `card` has contrast 2.3:1, needs 4.5:1
+  hint: lighten or darken one of the two colours
+exit code: 1
