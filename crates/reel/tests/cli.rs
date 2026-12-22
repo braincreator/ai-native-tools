@@ -889,3 +889,360 @@ fn a_sheet_of_an_overflowing_timeline_writes_nothing() {
         "no PNG is written when a tile cannot be planned"
     );
 }
+
+// ---- render ----
+
+/// A unique MP4 path in the temporary directory, removed when the value
+/// drops: the same rule the PNG paths run under.
+struct TempMp4 {
+    path: std::path::PathBuf,
+}
+
+impl TempMp4 {
+    fn new(tag: &str) -> Self {
+        let unique = TEMP_FILES.fetch_add(1, Ordering::Relaxed);
+        Self {
+            path: std::env::temp_dir().join(format!(
+                "reel-test-{tag}-{}-{unique}.mp4",
+                std::process::id()
+            )),
+        }
+    }
+
+    fn as_str(&self) -> &str {
+        self.path.to_str().unwrap()
+    }
+}
+
+impl Drop for TempMp4 {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.path);
+    }
+}
+
+/// Whether the encoder tests can run: `reel render` needs ffmpeg on the
+/// PATH, and a machine without it skips them with a printed notice — never
+/// silently.
+fn needs_ffmpeg() -> bool {
+    let available = Command::new("ffmpeg")
+        .arg("-version")
+        .output()
+        .map(|output| output.status.success())
+        .unwrap_or(false);
+    if !available {
+        eprintln!(
+            "render test skipped: ffmpeg is not on the PATH — install it (brew install ffmpeg, apt install ffmpeg) and run the tests again"
+        );
+    }
+    available
+}
+
+/// A timeline in a directory of its own, with an absolute font path, so a
+/// test can edit the content without touching the fixtures.
+fn video_timeline_in(tag: &str, edit: &dyn Fn(&mut String)) -> std::path::PathBuf {
+    let text = std::fs::read_to_string(fixture("video.toml")).unwrap();
+    let font =
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/fonts/Inter.ttf");
+    let mut text = text.replace("../fonts/Inter.ttf", &font.to_string_lossy());
+    edit(&mut text);
+    let dir = std::env::temp_dir().join(format!("reel-render-test-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join(format!("{tag}.toml"));
+    std::fs::write(&path, text).unwrap();
+    path
+}
+
+#[test]
+fn render_writes_an_mp4_and_reports_the_grid() {
+    if !needs_ffmpeg() {
+        return;
+    }
+    let out = TempMp4::new("render");
+    let (code, out_text, err) = reel(&[
+        "render",
+        &fixture("video.toml"),
+        "--out",
+        out.as_str(),
+        "--json",
+    ]);
+    assert_eq!(code, Some(0), "{err}");
+    assert_eq!(check_json_output(&out_text), Ok(()));
+    let value: serde_json::Value = serde_json::from_str(out_text.trim()).unwrap();
+    assert_eq!(value["result"]["path"], out.as_str());
+    assert_eq!(value["result"]["width"], 320);
+    assert_eq!(value["result"]["height"], 180);
+    assert_eq!(value["result"]["fps"], 10);
+    assert_eq!(value["result"]["frames"], 25);
+    assert_eq!(value["result"]["duration"], 2.5);
+    // The two scenes' segments account for every scene, from the cache or
+    // encoded by this render (the shared cache may be warm from another
+    // run: the keys are content-addressed, so which it is does not matter).
+    let cached = value["result"]["cached"].as_u64().unwrap();
+    let encoded = value["result"]["encoded"].as_u64().unwrap();
+    assert_eq!(cached + encoded, 2);
+    let video = std::fs::read(&out.path).unwrap();
+    // An MP4: the file type box first, the moov atom before its data, so
+    // the video starts playing before it is fully read.
+    assert_eq!(&video[4..8], b"ftyp");
+    let moov = video
+        .windows(4)
+        .position(|at| at == b"moov")
+        .expect("a moov atom");
+    let mdat = video
+        .windows(4)
+        .position(|at| at == b"mdat")
+        .expect("an mdat atom");
+    assert!(moov < mdat, "faststart puts the moov atom first");
+}
+
+#[test]
+fn render_is_deterministic() {
+    if !needs_ffmpeg() {
+        return;
+    }
+    let first = TempMp4::new("render-det-1");
+    let second = TempMp4::new("render-det-2");
+    let (code, out_text, _) = reel(&[
+        "render",
+        &fixture("video.toml"),
+        "--out",
+        first.as_str(),
+        "--json",
+    ]);
+    assert_eq!(code, Some(0), "{out_text}");
+    let (code, out_text, _) = reel(&[
+        "render",
+        &fixture("video.toml"),
+        "--out",
+        second.as_str(),
+        "--json",
+    ]);
+    assert_eq!(code, Some(0), "{out_text}");
+    let a = std::fs::read(&first.path).unwrap();
+    let b = std::fs::read(&second.path).unwrap();
+    assert_eq!(a, b, "two renders of one timeline are byte-identical");
+}
+
+#[test]
+fn a_second_render_serves_every_scene_from_the_cache() {
+    if !needs_ffmpeg() {
+        return;
+    }
+    let first = TempMp4::new("render-cache-1");
+    let second = TempMp4::new("render-cache-2");
+    let (code, out_text, _) = reel(&[
+        "render",
+        &fixture("video.toml"),
+        "--out",
+        first.as_str(),
+        "--json",
+    ]);
+    assert_eq!(code, Some(0), "{out_text}");
+    let (code, out_text, _) = reel(&[
+        "render",
+        &fixture("video.toml"),
+        "--out",
+        second.as_str(),
+        "--json",
+    ]);
+    assert_eq!(code, Some(0), "{out_text}");
+    let value: serde_json::Value = serde_json::from_str(out_text.trim()).unwrap();
+    assert_eq!(value["result"]["cached"], 2);
+    assert_eq!(value["result"]["encoded"], 0);
+    // The bytes are the same whatever the segments' provenance.
+    assert_eq!(
+        std::fs::read(&first.path).unwrap(),
+        std::fs::read(&second.path).unwrap()
+    );
+}
+
+#[test]
+fn an_edit_to_one_scene_leaves_the_other_cached() {
+    if !needs_ffmpeg() {
+        return;
+    }
+    // Two renders of one timeline that differs from every other timeline
+    // this test has produced — the unique text keeps its keys fresh, so the
+    // first render re-encodes only the edited scene while the intro's
+    // segment stays cached, and the second render serves both scenes from
+    // the cache and gives the same bytes.
+    let unique = format!("done {}", TEMP_FILES.fetch_add(1, Ordering::Relaxed));
+    let edited = video_timeline_in("edited", &|text| {
+        *text = text
+            .replace("background = \"#141821\"", "background = \"#1a1f2a\"")
+            .replace("text = \"done\"", &format!("text = \"{unique}\""));
+    });
+    let edited = edited.to_str().unwrap();
+    let first = TempMp4::new("render-edit-1");
+    let second = TempMp4::new("render-edit-2");
+    let (code, out_text, _) = reel(&["render", edited, "--out", first.as_str(), "--json"]);
+    assert_eq!(code, Some(0), "{out_text}");
+    let value: serde_json::Value = serde_json::from_str(out_text.trim()).unwrap();
+    assert_eq!(value["result"]["cached"], 1, "{out_text}");
+    assert_eq!(value["result"]["encoded"], 1, "{out_text}");
+    let (code, out_text, _) = reel(&["render", edited, "--out", second.as_str(), "--json"]);
+    assert_eq!(code, Some(0), "{out_text}");
+    let value: serde_json::Value = serde_json::from_str(out_text.trim()).unwrap();
+    assert_eq!(value["result"]["cached"], 2, "{out_text}");
+    assert_eq!(value["result"]["encoded"], 0, "{out_text}");
+    assert_eq!(
+        std::fs::read(&first.path).unwrap(),
+        std::fs::read(&second.path).unwrap(),
+        "the fresh segment and the cached one assemble to the same video"
+    );
+    let _ = std::fs::remove_dir_all(std::path::Path::new(edited).parent().unwrap());
+}
+
+#[test]
+fn render_refuses_an_existing_output_without_force() {
+    if !needs_ffmpeg() {
+        return;
+    }
+    let out = TempMp4::new("render-exists");
+    std::fs::write(&out.path, b"stale").unwrap();
+    let (code, out_text, _) = reel(&[
+        "render",
+        &fixture("video.toml"),
+        "--out",
+        out.as_str(),
+        "--json",
+    ]);
+    assert_eq!(code, Some(1));
+    let value: serde_json::Value = serde_json::from_str(out_text.trim()).unwrap();
+    assert_eq!(value["errors"][0]["code"], "INPUT_OUT_EXISTS");
+    // And with --force it renders over the file.
+    let (code, out_text, _) = reel(&[
+        "render",
+        &fixture("video.toml"),
+        "--out",
+        out.as_str(),
+        "--force",
+        "--json",
+    ]);
+    assert_eq!(code, Some(0), "{out_text}");
+    let value: serde_json::Value = serde_json::from_str(out_text.trim()).unwrap();
+    assert_eq!(value["ok"], true);
+}
+
+#[test]
+fn render_refuses_odd_dimensions() {
+    if !needs_ffmpeg() {
+        return;
+    }
+    let out = TempMp4::new("render-odd");
+    let (code, out_text, _) = reel(&[
+        "render",
+        &fixture("odd-video.toml"),
+        "--out",
+        out.as_str(),
+        "--json",
+    ]);
+    assert_eq!(code, Some(1));
+    let value: serde_json::Value = serde_json::from_str(out_text.trim()).unwrap();
+    assert_eq!(value["errors"][0]["code"], "INPUT_OUTPUT");
+    assert!(
+        value["errors"][0]["message"]
+            .as_str()
+            .unwrap()
+            .contains("needs even dimensions"),
+        "{}",
+        value["errors"][0]["message"]
+    );
+    assert!(
+        !out.path.exists(),
+        "no video is written when the dimensions are odd"
+    );
+}
+
+#[test]
+fn render_needs_an_out() {
+    let (code, out_text, err) = reel(&["render", &fixture("video.toml"), "--json"]);
+    assert_eq!(code, Some(1));
+    let value: serde_json::Value = serde_json::from_str(out_text.trim()).unwrap();
+    assert_eq!(value["errors"][0]["code"], "INPUT_TYPE");
+    assert_eq!(
+        value["errors"][0]["message"],
+        "render needs the file to write: pass --out <file.mp4>"
+    );
+    assert!(err.is_empty(), "the errors go in the envelope, not stderr");
+}
+
+#[test]
+fn render_reports_a_layout_error_mid_video() {
+    if !needs_ffmpeg() {
+        return;
+    }
+    let out = TempMp4::new("render-layout");
+    let (code, out_text, _) = reel(&[
+        "render",
+        &fixture("container-overflow.toml"),
+        "--out",
+        out.as_str(),
+        "--json",
+    ]);
+    assert_eq!(code, Some(1));
+    let value: serde_json::Value = serde_json::from_str(out_text.trim()).unwrap();
+    assert_eq!(value["errors"][0]["code"], "INPUT_LAYOUT");
+    assert!(
+        value["errors"][0]["location"]["file"]
+            .as_str()
+            .unwrap()
+            .ends_with("container-overflow.toml")
+    );
+    assert!(
+        !out.path.exists(),
+        "no video is written when a frame cannot be planned"
+    );
+}
+
+#[test]
+fn render_needs_ffmpeg_on_the_path() {
+    // A PATH with no ffmpeg is ENV_FFMPEG_MISSING, exit 3, whatever the
+    // timeline says.
+    let empty = std::env::temp_dir().join(format!("reel-no-ffmpeg-{}", std::process::id()));
+    std::fs::create_dir_all(&empty).unwrap();
+    let out = TempMp4::new("render-env");
+    let output = Command::new(env!("CARGO_BIN_EXE_reel"))
+        .args([
+            "render",
+            &fixture("video.toml"),
+            "--out",
+            out.as_str(),
+            "--json",
+        ])
+        .env("PATH", &empty)
+        .output()
+        .expect("reel runs");
+    assert_eq!(output.status.code(), Some(3));
+    let value: serde_json::Value =
+        serde_json::from_slice(&output.stdout).expect("one envelope on stdout");
+    assert_eq!(value["errors"][0]["code"], "ENV_FFMPEG_MISSING");
+    assert!(
+        value["errors"][0]["hint"]
+            .as_str()
+            .unwrap()
+            .contains("install ffmpeg"),
+        "{}",
+        value["errors"][0]["hint"]
+    );
+    let _ = std::fs::remove_dir_all(&empty);
+}
+
+#[test]
+fn render_refuses_a_broken_timeline_before_rendering() {
+    if !needs_ffmpeg() {
+        return;
+    }
+    let out = TempMp4::new("render-broken");
+    let (code, out_text, _) = reel(&[
+        "render",
+        &fixture("broken-syntax.toml"),
+        "--out",
+        out.as_str(),
+        "--json",
+    ]);
+    assert_eq!(code, Some(1));
+    let value: serde_json::Value = serde_json::from_str(out_text.trim()).unwrap();
+    assert_eq!(value["errors"][0]["code"], "INPUT_TOML");
+    assert!(!out.path.exists());
+}
