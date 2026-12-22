@@ -4,7 +4,9 @@
 //! (`reel-mcp`) over the same functions.
 
 pub mod agent_card;
+pub mod cache;
 pub mod commands;
+pub mod sha256;
 
 #[cfg(feature = "mcp")]
 pub mod mcp;
