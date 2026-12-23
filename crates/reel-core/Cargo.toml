@@ -24,3 +24,11 @@ proptest = { workspace = true }
 [[bench]]
 name = "frame"
 harness = false
+
+# The three input-layer budgets of design section 8's last three rows: the
+# terminal frame's raster, a 10 000-event cast's parse, a 12-series chart's
+# layout. Same shape as the frame bench: one line per budget, median over
+# in-process runs.
+[[bench]]
+name = "inputs"
+harness = false
