@@ -1,0 +1,134 @@
+{
+ "tool": "reel",
+ "hardware": "Apple M4 Max, 16 cores, 128 GB RAM; macOS 26.3.1; load average 25.61 before and 29.95 after this family on 16 cores; UNTRUSTED: the one-minute load average was 25.61 before and 29.95 after, on 16 cores (the threshold is 8); the machine is shared and the runs competed with unrelated work, so the wall times are inflated and are recorded as they are",
+ "date": "2026-12-23",
+ "command": "sh benches/reel-vs-remotion.sh — full render end to end of the same content in both tools: examples/reel/hello.toml (2.5 s, 960x540, 30 fps, one fading text line) and examples/reel/title-sequence.toml (7.5 s, two scenes, one hard cut, keyframed text and rule) against the Remotion compositions written to match their content. Same machine, same input content, each tool run the way its authors recommend: Remotion's defaults (codec h264, crf 18, jpeg frames, default concurrency, 8 on this machine), reel's documented settings (libx264, preset veryfast, crf 18, yuv420p, frames rasterized in parallel and streamed to one ffmpeg process per scene). Both encoders run at crf 18, so the output sizes say what each tool's recommended settings produce, nothing about encoder quality. Cold = the first render after the caches each tool keeps are emptied — reel's segment cache, and Remotion's webpack cache in a freshly installed project, emptied again before the second composition so both cold numbers mean the same thing; one run each (samples 1). Warm = one untimed warm-up render, then 5 timed renders, median and best both recorded. Determinism = render the same input twice with caches emptied on both sides and compare SHA-256 (render_twice_byte_identical, unit flag, 1 = the pair compared equal, on the hello input). remotion 4.0.551, @remotion/cli 4.0.551, react 19.3.1, react-dom 19.3.1, node v22.22.3, ffmpeg 9.1, reel 0.1.0; browser: the Chrome Headless Shell download failed on this network; Remotion ran on the locally installed browser passed as --browser-executable (Google Chrome 159.0.8154.113 )",
+ "results": [
+  {
+   "contender": {
+    "name": "reel",
+    "version": "0.1.0",
+    "role": "tool"
+   },
+   "measurements": [
+    {
+     "metric": "render_hello_cold_ms",
+     "unit": "ms",
+     "value": 133.83,
+     "samples": 1
+    },
+    {
+     "metric": "render_titles_cold_ms",
+     "unit": "ms",
+     "value": 340.29,
+     "samples": 1
+    },
+    {
+     "metric": "render_hello_warm_median_ms",
+     "unit": "ms",
+     "value": 29.56,
+     "samples": 5
+    },
+    {
+     "metric": "render_hello_warm_best_ms",
+     "unit": "ms",
+     "value": 28.25,
+     "samples": 5
+    },
+    {
+     "metric": "render_titles_warm_median_ms",
+     "unit": "ms",
+     "value": 35.13,
+     "samples": 5
+    },
+    {
+     "metric": "render_titles_warm_best_ms",
+     "unit": "ms",
+     "value": 33.8,
+     "samples": 5
+    },
+    {
+     "metric": "render_hello_output_bytes",
+     "unit": "bytes",
+     "value": 8169,
+     "samples": 1
+    },
+    {
+     "metric": "render_titles_output_bytes",
+     "unit": "bytes",
+     "value": 64829,
+     "samples": 1
+    },
+    {
+     "metric": "render_twice_byte_identical",
+     "unit": "flag",
+     "value": 1,
+     "samples": 1
+    }
+   ]
+  },
+  {
+   "contender": {
+    "name": "remotion",
+    "version": "4.0.551",
+    "role": "analog"
+   },
+   "measurements": [
+    {
+     "metric": "render_hello_cold_ms",
+     "unit": "ms",
+     "value": 22248.28,
+     "samples": 1
+    },
+    {
+     "metric": "render_titles_cold_ms",
+     "unit": "ms",
+     "value": 28611.7,
+     "samples": 1
+    },
+    {
+     "metric": "render_hello_warm_median_ms",
+     "unit": "ms",
+     "value": 10360.8,
+     "samples": 5
+    },
+    {
+     "metric": "render_hello_warm_best_ms",
+     "unit": "ms",
+     "value": 9639.6,
+     "samples": 5
+    },
+    {
+     "metric": "render_titles_warm_median_ms",
+     "unit": "ms",
+     "value": 24198.28,
+     "samples": 5
+    },
+    {
+     "metric": "render_titles_warm_best_ms",
+     "unit": "ms",
+     "value": 23829.34,
+     "samples": 5
+    },
+    {
+     "metric": "render_hello_output_bytes",
+     "unit": "bytes",
+     "value": 17040,
+     "samples": 1
+    },
+    {
+     "metric": "render_titles_output_bytes",
+     "unit": "bytes",
+     "value": 156071,
+     "samples": 1
+    },
+    {
+     "metric": "render_twice_byte_identical",
+     "unit": "flag",
+     "value": 1,
+     "samples": 1
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,62 @@
+{
+ "tool": "reel",
+ "hardware": "Apple M4 Max, 16 cores, 128 GB RAM; macOS 26.3.1; load average 29.95 before and 60.15 after this family on 16 cores; UNTRUSTED: the one-minute load average was 29.95 before and 60.15 after, on 16 cores (the threshold is 8); the machine is shared and the runs competed with unrelated work, so the wall times are inflated and are recorded as they are",
+ "date": "2026-12-23",
+ "command": "sh benches/reel-vs-remotion.sh — the edit-then-re-render loop an agent pays while iterating: change one scene's text (the 'card' scene title of examples/reel/title-sequence.toml) to a new string, render the whole 7.5 s video again, five times, the same edits in both tools (the TOML text and the matching TSX string). Both tools start warm: a priming render fills reel's segment cache with both scenes, so each edit re-encodes only the edited scene and the untouched scene is reused; Remotion keeps no cross-invocation cache and re-renders everything every iteration, which is its default behavior. The edit itself (one file rewrite) sits outside the timed window; only the render command is timed. 5 iterations: median and best per iteration over 5 runs, and edit_loop_total_ms = the sum of the five per-iteration renders (samples carry the iteration count). remotion 4.0.551, @remotion/cli 4.0.551, react 19.3.1, react-dom 19.3.1, node v22.22.3, ffmpeg 9.1, reel 0.1.0; browser: the Chrome Headless Shell download failed on this network; Remotion ran on the locally installed browser passed as --browser-executable (Google Chrome 159.0.8154.113 )",
+ "results": [
+  {
+   "contender": {
+    "name": "reel",
+    "version": "0.1.0",
+    "role": "tool"
+   },
+   "measurements": [
+    {
+     "metric": "edit_rerender_median_ms",
+     "unit": "ms",
+     "value": 106.94,
+     "samples": 5
+    },
+    {
+     "metric": "edit_rerender_best_ms",
+     "unit": "ms",
+     "value": 101.94,
+     "samples": 5
+    },
+    {
+     "metric": "edit_loop_total_ms",
+     "unit": "ms",
+     "value": 601.15,
+     "samples": 5
+    }
+   ]
+  },
+  {
+   "contender": {
+    "name": "remotion",
+    "version": "4.0.551",
+    "role": "analog"
+   },
+   "measurements": [
+    {
+     "metric": "edit_rerender_median_ms",
+     "unit": "ms",
+     "value": 29366.14,
+     "samples": 5
+    },
+    {
+     "metric": "edit_rerender_best_ms",
+     "unit": "ms",
+     "value": 23927.16,
+     "samples": 5
+    },
+    {
+     "metric": "edit_loop_total_ms",
+     "unit": "ms",
+     "value": 146245.24,
+     "samples": 5
+    }
+   ]
+  }
+ ]
+}

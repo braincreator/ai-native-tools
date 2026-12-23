@@ -1,0 +1,62 @@
+{
+ "tool": "reel",
+ "hardware": "Apple M4 Max, 16 cores, 128 GB RAM; macOS 26.3.1; load average 21.29 before and 25.61 after this family on 16 cores; UNTRUSTED: the one-minute load average was 21.29 before and 25.61 after, on 16 cores (the threshold is 8); the machine is shared and the runs competed with unrelated work, so the wall times are inflated and are recorded as they are",
+ "date": "2026-12-23",
+ "command": "sh benches/reel-vs-remotion.sh — time to first frame, whole process, at a quarter of the 960x540 output: reel `frame hello.toml --at 1.25 --scale 0.25` (one PNG of examples/reel/hello.toml's content) against Remotion `npx remotion still src/index.ts Hello out.png --frame=38 --scale 0.25` on the composition written to match the timeline's content. Same machine, same input content, each tool run the way its authors recommend (Remotion's defaults: png for stills; reel's documented PNG path). Cold = the first invocation of a freshly installed Remotion project and the first reel process (samples 1); warm = one untimed warm-up invocation, then 5 timed invocations, median and best both recorded. This is the cost an agent pays per iteration while looking at one frame. remotion 4.0.551, @remotion/cli 4.0.551, react 19.3.1, react-dom 19.3.1, node v22.22.3, ffmpeg 9.1, reel 0.1.0; browser: the Chrome Headless Shell download failed on this network; Remotion ran on the locally installed browser passed as --browser-executable (Google Chrome 159.0.8154.113 )",
+ "results": [
+  {
+   "contender": {
+    "name": "reel",
+    "version": "0.1.0",
+    "role": "tool"
+   },
+   "measurements": [
+    {
+     "metric": "first_frame_scaled_cold_ms",
+     "unit": "ms",
+     "value": 6.56,
+     "samples": 1
+    },
+    {
+     "metric": "first_frame_scaled_median_ms",
+     "unit": "ms",
+     "value": 5.5,
+     "samples": 5
+    },
+    {
+     "metric": "first_frame_scaled_best_ms",
+     "unit": "ms",
+     "value": 5.06,
+     "samples": 5
+    }
+   ]
+  },
+  {
+   "contender": {
+    "name": "remotion",
+    "version": "4.0.551",
+    "role": "analog"
+   },
+   "measurements": [
+    {
+     "metric": "first_frame_scaled_cold_ms",
+     "unit": "ms",
+     "value": 13573.4,
+     "samples": 1
+    },
+    {
+     "metric": "first_frame_scaled_median_ms",
+     "unit": "ms",
+     "value": 3676.98,
+     "samples": 5
+    },
+    {
+     "metric": "first_frame_scaled_best_ms",
+     "unit": "ms",
+     "value": 3266.16,
+     "samples": 5
+    }
+   ]
+  }
+ ]
+}
