@@ -1,0 +1,23 @@
+[output]
+width = 960
+height = 540
+fps = 30
+
+[fonts]
+mono = "../fonts/JetBrainsMono.ttf"
+
+[[scenes]]
+id = "session"
+duration = 3.0
+background = "#0f1116"
+
+  [[scenes.items]]
+  type = "terminal"
+  source = "../sessions/terminal-fixture.cast"
+  x = 40
+  y = 40
+  w = 880
+  h = 460
+  font = "mono"
+  size = 17
+  title = "growo · harness"

@@ -1,0 +1,50 @@
+[output]
+width = 640
+height = 360
+fps = 30
+
+[fonts]
+mono = "../fonts/JetBrainsMono.ttf"
+sans = "../fonts/Inter.ttf"
+
+[[scenes]]
+id = "session"
+duration = 1.5
+background = "#0f1116"
+
+  [[scenes.items]]
+  type = "text"
+  text = "the session"
+  font = "sans"
+  size = 28
+  color = "#f0f0f5"
+  x = "50%"
+  y = 30
+  anchor = "top"
+
+  [[scenes.items]]
+  type = "terminal"
+  source = "../sessions/terminal-fixture.cast"
+  x = 40
+  y = 60
+  w = 560
+  h = 260
+  font = "mono"
+  size = 14
+  title = "growo · harness"
+
+[[scenes]]
+id = "week"
+duration = 1.5
+background = "#0f1116"
+
+  [[scenes.items]]
+  type = "chart"
+  source = "../charts/chart-fixture.json"
+  x = 40
+  y = 40
+  w = 560
+  h = 280
+  font = "sans"
+  size = 16
+  keys = [{ t = 0.0, reveal = 0.0 }, { t = 1.2, reveal = 1.0, ease = "out_cubic" }]

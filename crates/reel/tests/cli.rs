@@ -1280,3 +1280,355 @@ fn render_refuses_a_broken_timeline_before_rendering() {
     assert_eq!(value["errors"][0]["code"], "INPUT_TOML");
     assert!(!out.path.exists());
 }
+
+// ---- the input layers: terminal recordings and charts ----
+
+#[test]
+fn a_v3_cast_is_refused_at_its_first_line() {
+    let (code, out, _) = reel(&["validate", &fixture("bad-terminal-cast.toml"), "--json"]);
+    assert_eq!(code, Some(1));
+    let value: serde_json::Value = serde_json::from_str(out.trim()).unwrap();
+    assert_eq!(value["errors"][0]["code"], "INPUT_TERMINAL_FORMAT");
+    assert!(
+        value["errors"][0]["message"]
+            .as_str()
+            .unwrap()
+            .contains("version\": 3"),
+        "{}",
+        out
+    );
+    // The report sits in the cast file, on its header line.
+    assert_eq!(value["errors"][0]["location"]["line"], 1, "{}", out);
+    assert!(
+        value["errors"][0]["location"]["file"]
+            .as_str()
+            .unwrap()
+            .ends_with("bad-cast-v3.cast")
+    );
+    // The hint names the differences, so an agent can fix the file.
+    assert!(
+        value["errors"][0]["hint"]
+            .as_str()
+            .unwrap()
+            .contains("relative intervals"),
+        "{}",
+        out
+    );
+}
+
+#[test]
+fn a_tape_that_needs_a_shell_names_the_command_and_the_line() {
+    let (code, out, _) = reel(&["validate", &fixture("bad-terminal-tape.toml"), "--json"]);
+    assert_eq!(code, Some(1));
+    let value: serde_json::Value = serde_json::from_str(out.trim()).unwrap();
+    assert_eq!(value["errors"][0]["code"], "INPUT_TERMINAL_UNSUPPORTED");
+    assert!(
+        value["errors"][0]["message"]
+            .as_str()
+            .unwrap()
+            .contains("Output"),
+        "{}",
+        out
+    );
+    // `Output` sits on the tape's third line, and the report says so.
+    assert_eq!(value["errors"][0]["location"]["line"], 3, "{}", out);
+    assert!(
+        value["errors"][0]["location"]["file"]
+            .as_str()
+            .unwrap()
+            .ends_with("bad-tape-shell.tape")
+    );
+}
+
+#[test]
+fn a_chart_with_no_series_is_reported() {
+    let (code, out, _) = reel(&["validate", &fixture("bad-chart-series.toml"), "--json"]);
+    assert_eq!(code, Some(1));
+    let value: serde_json::Value = serde_json::from_str(out.trim()).unwrap();
+    assert_eq!(value["errors"][0]["code"], "INPUT_ITEM_GEOMETRY");
+    assert!(
+        value["errors"][0]["message"]
+            .as_str()
+            .unwrap()
+            .contains("no series"),
+        "{}",
+        out
+    );
+    assert!(
+        value["errors"][0]["location"]["file"]
+            .as_str()
+            .unwrap()
+            .ends_with("bad-chart-series.json"),
+        "{}",
+        out
+    );
+}
+
+#[test]
+fn a_negative_hole_is_a_geometry_error() {
+    let (code, out, _) = reel(&["validate", &fixture("bad-chart-hole.toml"), "--json"]);
+    assert_eq!(code, Some(1));
+    let value: serde_json::Value = serde_json::from_str(out.trim()).unwrap();
+    assert_eq!(value["errors"][0]["code"], "INPUT_ITEM_GEOMETRY");
+    assert!(
+        value["errors"][0]["message"]
+            .as_str()
+            .unwrap()
+            .contains("hole"),
+        "{}",
+        out
+    );
+}
+
+#[test]
+fn a_missing_session_file_is_input_terminal_missing() {
+    let dir = std::env::temp_dir().join(format!("reel-inputs-test-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let timeline = dir.join("missing-cast.toml");
+    // The font is absolute, so the one reported problem is the session.
+    let font = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/fonts/JetBrainsMono.ttf");
+    std::fs::write(
+        &timeline,
+        format!(
+            r##"[output]
+width = 320
+height = 180
+fps = 30
+
+[fonts]
+mono = "{}"
+
+[[scenes]]
+id = "a"
+duration = 1.0
+
+  [[scenes.items]]
+  type = "terminal"
+  source = "no-such-session.cast"
+  x = 0
+  y = 0
+  w = 320
+  h = 180
+  font = "mono"
+"##,
+            font.display()
+        ),
+    )
+    .unwrap();
+    let (code, out, _) = reel(&["validate", timeline.to_str().unwrap(), "--json"]);
+    assert_eq!(code, Some(1));
+    let value: serde_json::Value = serde_json::from_str(out.trim()).unwrap();
+    assert_eq!(value["errors"][0]["code"], "INPUT_TERMINAL_MISSING");
+    assert_eq!(value["errors"][0]["location"]["line"], 15, "{}", out);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_terminal_frame_renders_and_renders_identically() {
+    let first = TempPng::new("terminal");
+    let second = TempPng::new("terminal-2");
+    for out in [&first, &second] {
+        let (code, out_text, err) = reel(&[
+            "frame",
+            &fixture("terminal.toml"),
+            "--at",
+            "2.0",
+            "--out",
+            out.as_str(),
+            "--force",
+            "--json",
+        ]);
+        assert_eq!(code, Some(0), "{err}{out_text}");
+        let value: serde_json::Value = serde_json::from_str(out_text.trim()).unwrap();
+        assert_eq!(value["result"]["scene"], "session");
+    }
+    let a = std::fs::read(&first.path).unwrap();
+    let b = std::fs::read(&second.path).unwrap();
+    assert_eq!(
+        a, b,
+        "two terminal frames of one timeline are byte-identical"
+    );
+    assert_eq!(&a[1..4], b"PNG");
+}
+
+#[test]
+fn a_tape_frame_renders() {
+    let frame = TempPng::new("tape");
+    let (code, _, err) = reel(&[
+        "frame",
+        &fixture("terminal-tape.toml"),
+        "--at",
+        "1.0",
+        "--out",
+        frame.as_str(),
+        "--force",
+        "--json",
+    ]);
+    assert_eq!(code, Some(0), "{err}");
+    assert!(frame.path.is_file());
+}
+
+#[test]
+fn a_chart_frame_renders_and_renders_identically() {
+    let first = TempPng::new("chart");
+    let second = TempPng::new("chart-2");
+    for out in [&first, &second] {
+        let (code, _, err) = reel(&[
+            "frame",
+            &fixture("chart.toml"),
+            "--at",
+            "1.5",
+            "--out",
+            out.as_str(),
+            "--force",
+        ]);
+        assert_eq!(code, Some(0), "{err}");
+    }
+    let a = std::fs::read(&first.path).unwrap();
+    let b = std::fs::read(&second.path).unwrap();
+    assert_eq!(a, b, "two chart frames of one timeline are byte-identical");
+}
+
+#[test]
+fn a_terminal_and_a_chart_make_a_contact_sheet() {
+    let sheet = TempPng::new("inputs-sheet");
+    let (code, out_text, err) = reel(&[
+        "contact-sheet",
+        &fixture("video-inputs.toml"),
+        "--scale",
+        "0.25",
+        "--out",
+        sheet.as_str(),
+        "--force",
+        "--json",
+    ]);
+    assert_eq!(code, Some(0), "{err}{out_text}");
+    let value: serde_json::Value = serde_json::from_str(out_text.trim()).unwrap();
+    assert_eq!(value["result"]["tiles"], 6);
+    assert!(sheet.path.is_file());
+}
+
+#[test]
+fn terminal_and_chart_render_to_video_deterministically() {
+    if !needs_ffmpeg() {
+        return;
+    }
+    let first = TempMp4::new("inputs-render-1");
+    let second = TempMp4::new("inputs-render-2");
+    for out in [&first, &second] {
+        let (code, out_text, err) = reel(&[
+            "render",
+            &fixture("video-inputs.toml"),
+            "--out",
+            out.as_str(),
+            "--json",
+        ]);
+        assert_eq!(code, Some(0), "{err}{out_text}");
+        let value: serde_json::Value = serde_json::from_str(out_text.trim()).unwrap();
+        assert_eq!(value["result"]["frames"], 90);
+    }
+    let a = std::fs::read(&first.path).unwrap();
+    let b = std::fs::read(&second.path).unwrap();
+    assert_eq!(
+        a, b,
+        "two renders of one terminal-and-chart timeline are byte-identical"
+    );
+}
+
+#[test]
+fn editing_a_session_re_encodes_only_its_scene() {
+    if !needs_ffmpeg() {
+        return;
+    }
+    // The same trick the one-scene-edit test runs on fonts: a second render
+    // with the session file changed must encode exactly one scene, the one
+    // that names it — the key carries the session's bytes.
+    let dir = std::env::temp_dir().join(format!("reel-inputs-edit-{}", std::process::id()));
+    std::fs::create_dir_all(dir.join("fonts")).unwrap();
+    let font_from = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/fonts/JetBrainsMono.ttf");
+    std::fs::copy(&font_from, dir.join("fonts/JetBrainsMono.ttf")).unwrap();
+    let cast = dir.join("session.cast");
+    // A unique token per run, so the cache keys are this run's own and the
+    // edit is an edit no earlier run ever stored.
+    let unique = format!(
+        "first-{}-{}",
+        std::process::id(),
+        TEMP_FILES.fetch_add(1, Ordering::Relaxed)
+    );
+    std::fs::write(
+        &cast,
+        format!(
+            "{{\"version\": 2, \"width\": 40, \"height\": 10}}\n[0.2, \"o\", \"{unique}\\n\"]\n"
+        ),
+    )
+    .unwrap();
+    let timeline = dir.join("session.toml");
+    std::fs::write(
+        &timeline,
+        r##"[output]
+width = 320
+height = 180
+fps = 10
+
+[fonts]
+mono = "fonts/JetBrainsMono.ttf"
+
+[[scenes]]
+id = "a"
+duration = 1.0
+background = "#000000"
+
+  [[scenes.items]]
+  type = "terminal"
+  source = "session.cast"
+  x = 8
+  y = 8
+  w = 304
+  h = 164
+  font = "mono"
+
+[[scenes]]
+id = "b"
+duration = 1.0
+background = "#111111"
+"##,
+    )
+    .unwrap();
+    let first = TempMp4::new("inputs-edit-1");
+    let (code, out_text, err) = reel(&[
+        "render",
+        timeline.to_str().unwrap(),
+        "--out",
+        first.as_str(),
+        "--json",
+    ]);
+    assert_eq!(code, Some(0), "{err}{out_text}");
+    // The session changes; the scene that names it must re-encode alone.
+    std::fs::write(
+        &cast,
+        format!(
+            "{{\"version\": 2, \"width\": 40, \"height\": 10}}\n[0.2, \"o\", \"edited-{}\\n\"]\n",
+            unique.trim_start_matches("first-")
+        ),
+    )
+    .unwrap();
+    let second = TempMp4::new("inputs-edit-2");
+    let (code, out_text, err) = reel(&[
+        "render",
+        timeline.to_str().unwrap(),
+        "--out",
+        second.as_str(),
+        "--json",
+    ]);
+    assert_eq!(code, Some(0), "{err}{out_text}");
+    let value: serde_json::Value = serde_json::from_str(out_text.trim()).unwrap();
+    assert_eq!(value["result"]["encoded"], 1, "{}", out_text);
+    assert_eq!(value["result"]["cached"], 1, "{}", out_text);
+    // And the two videos differ: the edit changed the pixels.
+    let a = std::fs::read(&first.path).unwrap();
+    let b = std::fs::read(&second.path).unwrap();
+    assert_ne!(a, b, "an edited session must change the video");
+    let _ = std::fs::remove_dir_all(&dir);
+}

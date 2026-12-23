@@ -1,0 +1,10 @@
+{"version": 2, "width": 64, "height": 16, "title": "growo · demo", "env": {"SHELL": "/bin/zsh", "TERM": "xterm-256color"}}
+[0.30, "o", "$ \u001b[01;32mls\u001b[0m\r\n"]
+[0.60, "o", "src      tests    Cargo.toml  README.md\r\n"]
+[1.00, "o", "$ \u001b[01;32mgit\u001b[0m log --oneline -3\r\n"]
+[1.35, "o", "\u001b[33m4aa0fcd\u001b[0m test: a pin keeps the budget gate honest\r\n"]
+[1.60, "o", "\u001b[33m9c2c8ab\u001b[0m docs: the showcase stills re-rendered\r\n"]
+[1.85, "o", "\u001b[33m527f4b1\u001b[0m test(ship): the gate reads the quiet re-measurement\r\n"]
+[2.30, "o", "$ cargo test -p growo-harness\r\n"]
+[2.70, "o", "\u001b[01;32m    Finished\u001b[0m test [unoptimized] in 2.11s\r\n"]
+[2.90, "o", "\u001b[32;1mok\u001b[0m 41 passed; \u001b[32;1mok\u001b[0m 0 failed\r\n"]

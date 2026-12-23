@@ -1,0 +1,20 @@
+[output]
+width = 320
+height = 180
+fps = 30
+
+[fonts]
+mono = "../fonts/JetBrainsMono.ttf"
+
+[[scenes]]
+id = "bad"
+duration = 1.0
+
+  [[scenes.items]]
+  type = "terminal"
+  source = "../sessions/bad-cast-v3.cast"
+  x = 0
+  y = 0
+  w = 320
+  h = 180
+  font = "mono"

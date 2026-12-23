@@ -1,0 +1,23 @@
+[output]
+width = 960
+height = 540
+fps = 30
+
+[fonts]
+sans = "../fonts/Inter.ttf"
+
+[[scenes]]
+id = "week"
+duration = 3.0
+background = "#0f1116"
+
+  [[scenes.items]]
+  type = "chart"
+  source = "../charts/chart-fixture.json"
+  x = 60
+  y = 60
+  w = 840
+  h = 420
+  font = "sans"
+  size = 18
+  keys = [{ t = 0.0, reveal = 0.0 }, { t = 1.5, reveal = 1.0, ease = "out_cubic" }]

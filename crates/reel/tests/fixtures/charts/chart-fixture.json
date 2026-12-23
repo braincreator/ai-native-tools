@@ -1,0 +1,11 @@
+{
+  "type": "bar",
+  "data": [
+    { "day": "Mon", "kind": "uploads", "count": 12 },
+    { "day": "Mon", "kind": "edits", "count": 8 },
+    { "day": "Tue", "kind": "uploads", "count": 30 },
+    { "day": "Tue", "kind": "edits", "count": 4 }
+  ],
+  "encoding": { "label": "day", "value": "count", "series": "kind" },
+  "options": { "unit": " PRs" }
+}

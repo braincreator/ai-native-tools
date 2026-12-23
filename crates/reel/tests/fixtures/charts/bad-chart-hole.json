@@ -1,0 +1,6 @@
+{
+  "type": "donut",
+  "data": [ { "part": "web", "n": 6 } ],
+  "encoding": { "value": "n" },
+  "options": { "hole": -0.5 }
+}

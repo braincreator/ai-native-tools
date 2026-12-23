@@ -6,10 +6,15 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-const TIMES: [(&str, &str); 3] = [
+const TIMES: [(&str, &str); 5] = [
     ("intro-fade", "0.5"),
     ("intro-mid", "1.5"),
     ("outro", "4.0"),
+    // The input layers: a terminal frame from the session cast, a chart
+    // frame at the end of its reveal. The cursor's blink keeps both
+    // moments exact: the terminal's period is 1 s and 2.0 is an on-half.
+    ("terminal", "2.0"),
+    ("chart", "2.5"),
 ];
 
 fn golden_dir() -> PathBuf {
@@ -53,7 +58,22 @@ fn compare_or_update(platform: &str) {
         "{}/tests/fixtures/timelines/basic.toml",
         env!("CARGO_MANIFEST_DIR")
     );
-    for (name, at) in TIMES {
+    // The golden frames come from three timelines: the basic one at its
+    // three moments, and the terminal and chart fixtures at one each.
+    let timelines: Vec<(&str, &str)> = TIMES
+        .iter()
+        .map(|(name, at)| match *name {
+            "terminal" => ("timelines/terminal.toml", *at),
+            "chart" => ("timelines/chart.toml", *at),
+            _ => ("timelines/basic.toml", *at),
+        })
+        .collect();
+    for ((name, at), (timeline_name, _)) in TIMES.iter().zip(&timelines) {
+        let timeline = format!(
+            "{}/tests/fixtures/{}",
+            env!("CARGO_MANIFEST_DIR"),
+            timeline_name
+        );
         // The process id keeps two test runs (two worktrees) from rendering
         // into each other's file; the CLI refuses to overwrite.
         let actual =
