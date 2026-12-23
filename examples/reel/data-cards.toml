@@ -76,7 +76,7 @@ background = "background"
 
   [[scenes.items.items.items.items]]
   type = "text"
-  text = "2.51 ms"
+  text = "2.27 ms"
   font = "sans_bold"
   size = 36
   color = "ink"
@@ -106,7 +106,7 @@ background = "background"
 
   [[scenes.items.items.items.items]]
   type = "text"
-  text = "6.7 ms"
+  text = "4.9 ms"
   font = "sans_bold"
   size = 36
   color = "ink"
@@ -140,7 +140,7 @@ background = "background"
 
   [[scenes.items.items.items.items]]
   type = "text"
-  text = "5.47 ms"
+  text = "5.24 ms"
   font = "sans_bold"
   size = 36
   color = "ink"
@@ -170,7 +170,7 @@ background = "background"
 
   [[scenes.items.items.items.items]]
   type = "text"
-  text = "4.9 ms"
+  text = "4.3 ms"
   font = "sans_bold"
   size = 36
   color = "ink"
@@ -193,7 +193,7 @@ background = "background"
 
   [[scenes.items]]
   type = "text"
-  text = "release, Apple M4 Max, 16 cores · load 7.87 of 16 · worse of two rounds"
+  text = "release, Apple M4 Max, 16 cores · load 4.97 of 16 · worse of two rounds"
   font = "mono"
   size = 16
   color = "muted"

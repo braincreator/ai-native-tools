@@ -248,16 +248,16 @@ Determinism: the same timeline, the same fonts, and the same `reel` build on the
 
 The design — the full file rules, every error code, the budgets — is [docs/superpowers/specs/2026-12-21-reel-design.md](docs/superpowers/specs/2026-12-21-reel-design.md).
 
-Measured in release against the budgets of design section 8, on a quiet machine (load average 7.87 on 16 cores when the runs started and 7.64 after they finished, both below half the cores; the worse of two rounds recorded, traced to [benches/results/reel/2026-12-23-apple-m4-max-low-load.json](benches/results/reel/2026-12-23-apple-m4-max-low-load.json)):
+Measured in release against the budgets of design section 8, on a quiet machine (load average 4.97 on 16 cores when the runs started and 4.89 after they finished, both below half the cores; the worse of two rounds recorded, traced to [benches/results/reel/2026-12-23-apple-m4-max-low-load.json](benches/results/reel/2026-12-23-apple-m4-max-low-load.json)):
 
 | Property | Measured | Budget |
 |---|---|---|
-| `validate` on a 30-scene timeline | 2.51 ms | 50 ms |
-| Raster of one 1080p frame (background, 5 layers, 2 text lines) | 5.47 ms | 10 ms |
-| PNG encode of one 1080p frame | 14.8 ms | 50 ms |
-| `frame --scale 0.25` end to end, including process start | 6.7 ms | 80 ms |
-| Cold start of `reel validate` | 4.9 ms | 20 ms |
-| Building the font system (one cold `Renderer::new` with two fonts) | 3.99 ms | measured only — the design states no budget |
+| `validate` on a 30-scene timeline | 2.27 ms | 50 ms |
+| Raster of one 1080p frame (background, 5 layers, 2 text lines) | 5.24 ms | 10 ms |
+| PNG encode of one 1080p frame | 13.92 ms | 50 ms |
+| `frame --scale 0.25` end to end, including process start | 4.9 ms | 80 ms |
+| Cold start of `reel validate` | 4.3 ms | 20 ms |
+| Building the font system (one cold `Renderer::new` with two fonts) | 0.15 ms | measured only — the design states no budget |
 
 The budgets are enforced, not just recorded: `crates/reel/tests/results_files.rs` runs on every `cargo test --workspace` (the same CI step that runs brain-rt's results-file test), validates every committed file under `benches/results/reel/` against the shared shape, and compares the newest file's numbers against the five budgets of design section 8 — a miss fails the run unless it is recorded as a known miss in that test at the exact value the file states, the way brain-rt keeps its edit-apply miss: the budget stands, the honest number stays committed, and the miss is named in the test and in this table instead of the gate passing silently. Every budget holds in the committed measurement; there are no known misses.
 
@@ -265,15 +265,15 @@ The budgets are enforced, not just recorded: `crates/reel/tests/results_files.rs
 
 The comparison of the design's order of work (section 10, item 8), produced by [benches/reel-vs-remotion.sh](benches/reel-vs-remotion.sh): the same content — `examples/reel/hello.toml` (2.5 s) and `examples/reel/title-sequence.toml` (7.5 s, two scenes, keyframes) — rendered by reel and by Remotion's compositions written to match it. Versions: reel 0.1.0; remotion 4.0.551, @remotion/cli 4.0.551, react 19.3.1, node v22.22.3, ffmpeg 9.1; each tool run the way its authors recommend (Remotion's defaults — h264, crf 18, its browser — and reel's documented settings — libx264, veryfast, crf 18). All four committed files ([render](benches/results/reel/2026-12-23-apple-m4-max-reel-vs-remotion-render.json), [still](benches/results/reel/2026-12-23-apple-m4-max-reel-vs-remotion-still.json), [edit loop](benches/results/reel/2026-12-23-apple-m4-max-reel-vs-remotion-edit-loop.json), [tokens](benches/results/reel/2026-12-23-apple-m4-max-reel-vs-remotion-tokens.json)) carry the method, the repetition counts and the load readings.
 
-**The machine was loaded when this ran**: the one-minute load average sat between 21 and 60 on 16 cores through every timed family (threshold for trust: 8), so every wall time below is **untrusted** — inflated by unrelated work, recorded as measured; the token counts are byte counts and load cannot touch them. Both tools ran under the same conditions; a re-measurement on a quiet machine is wanted before these ratios are quoted anywhere load-sensitive.
+**Two of the four families carry a quiet-machine re-measurement; two keep the loaded first run.** The comparison was first committed from a machine whose one-minute load sat between 21 and 60 on 16 cores (threshold for trust: 8), so that run's wall times are **untrusted** — inflated by unrelated work, recorded as measured. The quiet re-measurement of 2026-12-23 re-ran all four families twice with the machine otherwise quiet (4.9 to 6.2 at each family's start). The **still** family is replaced by the trusted quiet numbers below: on a quiet machine the first-frame ratio drops from 668x to 372x, and that is the honest number. The token row is byte counts, which load cannot touch, and re-measured to the same values. The **render** and **edit-loop** families could not be re-measured honestly: Remotion's own render, run the way its authors recommend (frames rendered in parallel through the local Chrome), adds about four points of load on sixteen cores, and both re-runs crossed the gate — the render family read 8.35 and then 9.87 at the family's end, the edit loop read 8.35 at its start and 6.03 after on the first re-run, 9.87 and 8.25 on the second. The rule the benchmarks keep holds here too: a family whose reading reaches 8 is not committed, so those two families stand on the first run's numbers and the fresh runs stay out of the repository.
 
 | Property, same content in both tools (Apple M4 Max, 16 cores) | reel 0.1.0 | Remotion 4.0.551 | ratio |
 |---|---|---|---|
-| First frame at quarter size, whole process (median of 5) | 5.5 ms | 3,676.98 ms | 668x |
-| Full render, warm, 2.5 s timeline (median of 5) | 29.56 ms | 10,360.8 ms | 350x |
-| Full render, warm, 7.5 s timeline (median of 5) | 35.13 ms | 24,198.28 ms | 689x |
-| Full render, cold, 2.5 s (first render, caches emptied) | 133.83 ms | 22,248.28 ms | 166x |
-| Change one scene's text, re-render the 7.5 s video (median of 5) | 106.94 ms | 29,366.14 ms | 275x |
+| First frame at quarter size, whole process (median of 5) — quiet machine, trusted | 4.94 ms | 1,839.85 ms | 372x |
+| Full render, warm, 2.5 s timeline (median of 5) — loaded machine, untrusted | 29.56 ms | 10,360.8 ms | 350x |
+| Full render, warm, 7.5 s timeline (median of 5) — loaded machine, untrusted | 35.13 ms | 24,198.28 ms | 689x |
+| Full render, cold, 2.5 s (first render, caches emptied) — loaded machine, untrusted | 133.83 ms | 22,248.28 ms | 166x |
+| Change one scene's text, re-render the 7.5 s video (median of 5) — loaded machine, untrusted | 106.94 ms | 29,366.14 ms | 275x |
 | Input an agent writes for the same video, tokens (gpt-tokenizer, o200k) | 359 (hello) / 1,193 (titles) | 658 / 2,045 | 1.8x / 1.7x |
 | Output size, 2.5 s / 7.5 s | 8,169 / 64,829 bytes | 17,040 / 156,071 bytes | 2.1x / 2.4x smaller |
 | Same input rendered twice, byte-identical | yes | yes | — |
@@ -397,14 +397,14 @@ The nine rules are versioned (`rules_version` 1) and deliberately thin: they cov
 
 A harness reaches the same abilities without a shell through `artboard-mcp`, the MCP server behind the crate feature `mcp` (off by default, so a user of the CLI compiles none of the SDK): stdio, one process per session, five tools — `lint_design`, `inspect_geometry`, `export_svg`, `render_png` and `artboard_schema` — each calling the same functions the CLI calls, so every answer is the JSON the CLI puts in its envelope's `result`, and a failure is an error result whose text is `CODE: message — hint`, the same code the CLI would exit with. A tool that writes a file writes under a session directory in the system temporary directory (`<temp>/artboard-mcp/<pid>/`) unless `out` names a path, and never overwrites an existing file unless `overwrite` is true. The `tools/list` JSON stays under the 6,000-character budget of the MCP design — 4,099 characters at the five tools, asserted by a test; `cargo test -p artboard --features mcp` runs the server's suite, wired into `scripts/features.sh`.
 
-Measured in release against the budgets of design section 10, on a quiet machine (load average 7.56 on 16 cores when the runs started and 7.93 after they finished, both below the 8 the measurement gates on; traced to [benches/results/artboard/2026-12-23-apple-m4-max-low-load.json](benches/results/artboard/2026-12-23-apple-m4-max-low-load.json)):
+Measured in release against the budgets of design section 10, on a quiet machine (load average 4.56 on 16 cores when the runs started and 4.28 after they finished, both below the 8 the measurement gates on; traced to [benches/results/artboard/2026-12-23-apple-m4-max-low-load.json](benches/results/artboard/2026-12-23-apple-m4-max-low-load.json)):
 
 | Property | Measured | Budget |
 |---|---|---|
-| Cold start of `artboard lint` on the poster fixture | 4.6 ms | 20 ms |
-| `artboard lint` on the 200-item design | 5.65 ms | 150 ms |
-| `artboard svg` on the 200-item design | 6.11 ms | 150 ms |
-| `artboard png --scale 0.25` end to end, including process start | 12.3 ms | 120 ms |
+| Cold start of `artboard lint` on the poster fixture | 4.1 ms | 20 ms |
+| `artboard lint` on the 200-item design | 5.24 ms | 150 ms |
+| `artboard svg` on the 200-item design | 5.32 ms | 150 ms |
+| `artboard png --scale 0.25` end to end, including process start | 10.6 ms | 120 ms |
 | MCP `tools/list` JSON | 4,099 characters | under 6,000 |
 
 The budgets are enforced, not just recorded: `crates/artboard/tests/results_files.rs` runs on every `cargo test --workspace` (the same CI step that runs reel's and brain-rt's results-file tests), validates every committed file under `benches/results/artboard/` against the shared shape, and compares the newest budgets file against the five budgets of design section 10 — a miss fails the run unless it is recorded as a known miss in that test at the exact value the file states, the way brain-rt keeps its edit-apply miss: the budget stands, the honest number stays committed, and the miss is named in the test and in this table instead of the gate passing silently. If the design's named fix applies (the overlap check: a sort by x and a sweep instead of the quadratic scan), the fix goes in with its tests proving the same findings; the budget never moves. Every budget holds in the committed measurement; there are no known misses. The same test pins the input the budgets name: the committed 200-item fixture counts exactly 200 items through `artboard inspect` and lints clean.
@@ -413,10 +413,10 @@ Against the analogues, measured on the same machine with the same poster, each c
 
 | Contender | Version | Poster, end to end | Input for the same poster | Checks the design? | Deterministic |
 |---|---|---|---|---|---|
-| `artboard svg` | 0.1.0 | 4.7 ms | 1,608 chars of design TOML (est. 402 tokens) | yes — the nine rules; reports the overlap and the 2.3:1 caption of the committed broken input with their numbers, exit 1 | yes |
-| satori | 0.67.1 | 209.9 ms | 3,666 chars of JSX (est. 917 tokens); satori has no line or path primitive, so the connector is absent | no — renders the same two defects silently, exit 0 | yes |
-| raw SVG with resvg | 0.51.0 | 23.2 ms (PNG) | 1,241 chars of hand-written SVG (est. 310 tokens), every place and the trimmed elbow computed by hand | no — renders silently | yes |
-| Typst | 0.15.1 | 53.1 ms | 2,057 chars of Typst (est. 514 tokens); no pixel unit, no connector, no percent geometry | no — compiles silently | yes |
+| `artboard svg` | 0.1.0 | 3.4 ms | 1,608 chars of design TOML (est. 402 tokens) | yes — the nine rules; reports the overlap and the 2.3:1 caption of the committed broken input with their numbers, exit 1 | yes |
+| satori | 0.67.1 | 189.9 ms | 3,666 chars of JSX (est. 917 tokens); satori has no line or path primitive, so the connector is absent | no — renders the same two defects silently, exit 0 | yes |
+| raw SVG with resvg | 0.51.0 | 18.9 ms (PNG) | 1,241 chars of hand-written SVG (est. 310 tokens), every place and the trimmed elbow computed by hand | no — renders silently | yes |
+| Typst | 0.15.1 | 46.9 ms | 2,057 chars of Typst (est. 514 tokens); no pixel unit, no connector, no percent geometry | no — compiles silently | yes |
 
 The token estimates are characters ÷ 4, the rule of thumb, stated as an estimate — no tokenizer was run. Determinism is two runs byte-compared per contender, one pass; resvg resolves `font-family` against system fonts, so its byte equality holds on this machine only — the same caveat class the design names for viewer-side rendering. The screenshot pipeline and the GIMP/Inkscape bridges are quoted from the design's landscape study, not measured here: about 1,100 to 232,000 tokens per look through a screenshot, an editor launch where this whole pipeline is single-digit milliseconds, and no schema, no structured errors, no determinism guarantee for either bridge.
 
@@ -503,16 +503,16 @@ No weights are published with the crate: the ONNX and tokenizer test fixtures ar
 
 The design — the module table, the feature decisions, the error codes, the budgets — is [docs/superpowers/specs/2026-12-22-brain-rt-design.md](docs/superpowers/specs/2026-12-22-brain-rt-design.md).
 
-Measured in release against the budgets of design section 9; re-measured on a quiet machine (load average about 18 on 16 cores; the worse of two rounds recorded, traced to [benches/results/brain-rt/2026-12-22-apple-m4-max-low-load.json](benches/results/brain-rt/2026-12-22-apple-m4-max-low-load.json); the first measurement, taken under a load of ~260 on the same machine, stays in [benches/results/brain-rt/2026-12-22-apple-m4-max.json](benches/results/brain-rt/2026-12-22-apple-m4-max.json)):
+Measured in release against the budgets of design section 9; re-measured on a quiet machine (load average 5.46 on 16 cores when the runs started and 5.18 after they finished, both below half the cores; the worse of two rounds recorded, traced to [benches/results/brain-rt/2026-12-23-apple-m4-max-low-load.json](benches/results/brain-rt/2026-12-23-apple-m4-max-low-load.json); the first measurement, taken under a load of ~260 on the same machine, stays in [benches/results/brain-rt/2026-12-22-apple-m4-max.json](benches/results/brain-rt/2026-12-22-apple-m4-max.json), and the file it replaces — dated 2026-12-22, measured at a load of about 18, above the honesty gate — stays in the git history):
 
 | Property | Measured | Budget |
 |---|---|---|
-| One rule of the rule engine | 1500 ns | 1 us — **outside** |
-| One query over a graph of 10,000 nodes | 1.0 us | 50 us |
-| One edit program of ten steps on a 10 KB text | 184 us | 50 us — **outside** |
-| Cold start of `brain-rt --version` | 3.2 ms | 20 ms |
+| One rule of the rule engine | 2750 ns | 1 us — **outside** |
+| One query over a graph of 10,000 nodes | 1.125 us | 50 us |
+| One edit program of ten steps on a 10 KB text | 140.166 us | 50 us — **outside** |
+| Cold start of `brain-rt --version` | 2.6 ms | 20 ms |
 
-The edit-program miss has a plain reason: four of the ten steps pass over the whole file.
+The edit-program miss has a plain reason: four of the ten steps pass over the whole file. The rule-engine miss moved with the re-measurement — 1500 ns on the loaded machine, 2750 ns quiet — a nanosecond-scale median that a round's scheduler noise moves either way; the budget stands and the honest quiet number is the recorded one.
 
 Against the analogues: on a corpus of fifty real edits from this repository's history, both brain-rt's anchored `replace_block` programs and aider's search-and-replace blocks applied 25/25 clean and 25/25 with drifted context — the drift as defined (unrelated lines inserted above the target block) cannot separate formats that anchor on content, because both see the same context and apply, so equal scores there show no difference. A second corpus variant discriminates: with the identical target block present twice at different distances from the hinted position, brain-rt's program, whose step carries the line index of the real occurrence, replaced the right one 50/50, while aider's block, which carries no position, patched its first match (the copy) in all but 2 of the 50 cases ([results file](benches/results/brain-rt/2026-12-22-apple-m4-max-edit-formats.json)). A model could also disambiguate by extending the search block with more surrounding lines until it is unique; the corpus does not attempt that, because both instructions are pinned to the hunk's pre-image — the variant shows that a non-unique emitted block is silently patched at the wrong occurrence by a first-match applier, where a position hint resolves it. On the search floor, the two commands do different work over the same file set — the code files the graph covers (the extension list of `warpbuild`), so the committed multi-megabyte JSON fixtures are not counted on either side: ripgrep 15.2.0 counting raw matches takes 17.5 ms whole-process, `brain-rt search` over a prebuilt graph — reading the graph, building the trigram index, answering one query — takes 11.5 ms ([results file](benches/results/brain-rt/2026-12-22-apple-m4-max-search-floor.json)). Morph and Relace were not run: no key is available, and their documentation publishes throughput and per-token prices, not a latency or price per edit.
 

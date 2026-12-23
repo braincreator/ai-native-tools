@@ -23,7 +23,7 @@ data cards, the stage chips, the dashboard row), a gradient background per
 scene, and an `image` layer carrying a real picture — the committed dashboard
 fixture rendered by `artboard png` (see `assets/`).
 
-Two of brain-rt's four budgets are misses (1.5 µs against 1 µs; 184 µs
+Two of brain-rt's four budgets are misses (2.75 µs against 1 µs; 140.166 µs
 against 50 µs). The video shows them as misses, in amber, because that is
 what the committed file records.
 
@@ -93,6 +93,20 @@ measurement of `reel` itself is the trusted one, in
 | `reel render hello.toml` (75 frames) | 0.14 s | 39.83 before, 51.57 after — untrusted |
 | `reel render data-cards.toml` (180 frames) | 0.29 s | 39.83 before, 51.57 after — untrusted |
 | `reel render title-sequence.toml` (225 frames) | 0.35 s | 39.83 before, 51.57 after — untrusted |
+
+The quiet-machine re-measurement moved the numbers on the reel, brain-rt and
+artboard cards, so the three changed stills, `showcase.mp4` and
+`showcase-sheet.png` were re-rendered the same evening, with the one-minute
+load reading 6.66 to 7.73 through the re-render — under the 8 the gate reads,
+so these walls are the trusted ones:
+
+| Command | Wall time | Load (1 min, of 16 cores) |
+|---|---|---|
+| `reel frame showcase.toml --at 9` (the changed reel still) | 0.035 s | 6.66 both readings |
+| `reel frame showcase.toml --at 18` (the changed brain-rt still, twice — its source line names the new results file) | 0.034 s | 7.10 both readings |
+| `reel frame showcase.toml --at 27` (the changed artboard still) | 0.036 s | 6.66 both readings |
+| `reel render showcase.toml --out showcase.mp4` (first pass: 3 scenes re-encoded, 4 cached; second: 1) | 3.055 s, then 3.003 s | 6.66 before, 7.73 after; then 7.10 both readings |
+| `reel contact-sheet showcase.toml --scale 0.25` (21 tiles, re-rendered) | 0.072 s, then 0.074 s | 7.73 both; then 7.10 both readings |
 
 The `assets/artboard-dashboard.png` the showcase's artboard scene draws was
 produced by `artboard png crates/artboard/tests/fixtures/designs/dashboard.toml

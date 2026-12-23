@@ -17,7 +17,7 @@ fps = 30
 [vars]
 repo = "ai-native-tools"
 results_reel = "benches/results/reel/2026-12-23-apple-m4-max-low-load.json"
-results_brain = "benches/results/brain-rt/2026-12-22-apple-m4-max-low-load.json"
+results_brain = "benches/results/brain-rt/2026-12-23-apple-m4-max-low-load.json"
 
 # Only the fonts this file names are loaded — never a system font.
 [fonts]
@@ -202,28 +202,28 @@ background = { colors = ["#0b0e14", "#0d1b2e"], direction = "down_right" }
 
   [[scenes.items.items]]
   type = "text"
-  text = "validate, 30 scenes              2.51 ms   budget 50 ms"
+  text = "validate, 30 scenes              2.27 ms   budget 50 ms"
   font = "mono"
   size = 28
   color = "good"
 
   [[scenes.items.items]]
   type = "text"
-  text = "frame --scale 0.25, end to end   6.7 ms    budget 80 ms"
+  text = "frame --scale 0.25, end to end   4.9 ms    budget 80 ms"
   font = "mono"
   size = 28
   color = "good"
 
   [[scenes.items.items]]
   type = "text"
-  text = "raster, one 1080p frame          5.47 ms   budget 10 ms"
+  text = "raster, one 1080p frame          5.24 ms   budget 10 ms"
   font = "mono"
   size = 28
   color = "good"
 
   [[scenes.items.items]]
   type = "text"
-  text = "cold start, reel validate        4.9 ms    budget 20 ms"
+  text = "cold start, reel validate        4.3 ms    budget 20 ms"
   font = "mono"
   size = 28
   color = "good"
@@ -241,7 +241,7 @@ background = { colors = ["#0b0e14", "#0d1b2e"], direction = "down_right" }
 
   [[scenes.items]]
   type = "text"
-  text = "load 7.87 of 16 cores before the runs, 7.64 after — under half, at the gate's edge; worse of two rounds"
+  text = "load 4.97 of 16 cores before the runs, 4.89 after — quiet at both ends; worse of two rounds"
   font = "mono"
   size = 20
   color = "dim"
@@ -250,9 +250,9 @@ background = { colors = ["#0b0e14", "#0d1b2e"], direction = "down_right" }
   animate = "fade_in"
 
 # ---- brain-rt --------------------------------------------------------------
-# Numbers: benches/results/brain-rt/2026-12-22-apple-m4-max-low-load.json —
-# release, Apple M4 Max, 16 cores; load about 18 of 16 cores, which is above
-# the core count, so the card says so; worse of two rounds. Two of the four
+# Numbers: benches/results/brain-rt/2026-12-23-apple-m4-max-low-load.json —
+# release, Apple M4 Max, 16 cores; load 5.46 of 16 cores before the runs and
+# 5.18 after, quiet at both ends; worse of two rounds. Two of the four
 # budgets are misses and stay on screen as misses.
 
 [[scenes]]
@@ -312,28 +312,28 @@ background = { colors = ["#0b0e14", "#0e1a14"], direction = "down_right" }
 
   [[scenes.items.items]]
   type = "text"
-  text = "rule engine, one scan            1.5 µs    budget 1 µs (outside)"
+  text = "rule engine, one scan            2.75 µs     budget 1 µs (outside)"
   font = "mono"
   size = 28
   color = "warn"
 
   [[scenes.items.items]]
   type = "text"
-  text = "graph query, 10 000 nodes        1.0 µs    budget 50 µs"
+  text = "graph query, 10 000 nodes        1.125 µs    budget 50 µs"
   font = "mono"
   size = 28
   color = "good"
 
   [[scenes.items.items]]
   type = "text"
-  text = "edit program, 10 steps, 10 KB    184 µs    budget 50 µs (outside)"
+  text = "edit program, 10 steps, 10 KB    140.166 µs  budget 50 µs (outside)"
   font = "mono"
   size = 28
   color = "warn"
 
   [[scenes.items.items]]
   type = "text"
-  text = "cold start, brain-rt --version   3.2 ms    budget 20 ms"
+  text = "cold start, brain-rt --version   2.6 ms      budget 20 ms"
   font = "mono"
   size = 28
   color = "good"
@@ -350,7 +350,7 @@ background = { colors = ["#0b0e14", "#0e1a14"], direction = "down_right" }
 
   [[scenes.items]]
   type = "text"
-  text = "load about 18 of 16 cores during the run — above the core count, not quiet; worse of two rounds"
+  text = "load 5.46 of 16 cores before the runs, 5.18 after — quiet at both ends; worse of two rounds"
   font = "mono"
   size = 20
   color = "dim"
@@ -359,9 +359,10 @@ background = { colors = ["#0b0e14", "#0e1a14"], direction = "down_right" }
   animate = "fade_in"
 
 # ---- artboard --------------------------------------------------------------
-# No committed results file measures artboard yet, so this card carries no
-# measured numbers — it says so in the small print. The picture is real: the
-# committed dashboard fixture, rendered by `artboard png` into assets/.
+# Measured 2026-12-23 on the quiet machine: all five section-10 budgets hold
+# (benches/results/artboard/2026-12-23-apple-m4-max-low-load.json). The card
+# keeps its shape — the numbers live in the README table, the small print
+# says so. The picture is real: the committed dashboard fixture, `artboard png`.
 
 [[scenes]]
 id = "artboard"
@@ -480,7 +481,7 @@ background = { colors = ["#0b0e14", "#141024"], direction = "down_right" }
 
   [[scenes.items]]
   type = "text"
-  text = "no committed results file yet, so no measured numbers on this card"
+  text = "measured 2026-12-23, quiet machine: all five section-10 budgets hold — see README"
   font = "mono"
   size = 20
   color = "dim"
