@@ -82,6 +82,21 @@ fn files_newest_first() -> Vec<(String, BenchmarkRun)> {
     files
 }
 
+/// The newest file whose tool row carries every metric in `metrics`.
+///
+/// The analog-comparison files (2026-12-23-*-reel-vs-remotion-*.json, the
+/// measurement of design section 10 item 8) record reel against Remotion;
+/// their tool row has none of the budget benches' metrics, and the budget
+/// gate must not ask them for numbers they never measured. Enforcement
+/// stays against the newest file that actually reports the budget benches.
+fn newest_file_with(metrics: &[&str]) -> Option<(String, BenchmarkRun)> {
+    files_newest_first().into_iter().find(|(_, run)| {
+        metrics
+            .iter()
+            .all(|needed| tool_measurements(run).iter().any(|m| &m.metric == needed))
+    })
+}
+
 /// The measurements of the file's one tool row.
 fn tool_measurements(run: &BenchmarkRun) -> &[Measurement] {
     let rows: Vec<&agent_contract::ContenderResults> = run
@@ -107,10 +122,9 @@ fn every_results_file_validates() {
 
 #[test]
 fn the_budgets_of_the_design_hold() {
-    let (newest, run) = files_newest_first()
-        .into_iter()
-        .next()
-        .expect("files_newest_first asserts there is at least one file");
+    let metric_names: Vec<&str> = BUDGETS.iter().map(|(metric, _)| *metric).collect();
+    let (newest, run) = newest_file_with(&metric_names)
+        .expect("no committed results file carries the budget metrics; run the budget benches and commit the file");
     let measurements = tool_measurements(&run);
     for (metric, budget) in BUDGETS {
         let measured = measurements
@@ -148,11 +162,13 @@ fn a_measured_metric_without_a_budget_stays_unenforced() {
     // The frame bench also reports the cold cost of building the font
     // system. The design states no budget for it, so none is enforced —
     // this test pins that claim against the day someone adds a number to
-    // BUDGETS without a design section saying so.
-    let (_, run) = files_newest_first()
-        .into_iter()
-        .next()
-        .expect("files_newest_first asserts there is at least one file");
+    // BUDGETS without a design section saying so. Like the budget test it
+    // reads the newest file that carries the metrics it is about, not the
+    // newest file of any kind (an analog-comparison file has no
+    // font_load_ms row and must not be asked for one).
+    let (_, run) = newest_file_with(&["font_load_ms"]).expect(
+        "no committed results file measures font_load_ms; run the frame bench and commit the file",
+    );
     let measurements = tool_measurements(&run);
     let font_load = measurements
         .iter()
@@ -163,4 +179,29 @@ fn a_measured_metric_without_a_budget_stays_unenforced() {
         !BUDGETS.iter().any(|(metric, _)| *metric == "font_load_ms"),
         "font_load_ms is in BUDGETS, but the design states no budget for it; name the section that states one or take it out"
     );
+}
+
+#[test]
+fn the_budget_gate_never_picks_an_analog_comparison_file() {
+    // The analog-comparison files of the Remotion measurement (the plan
+    // docs/superpowers/plans/2026-12-23-reel-vs-remotion.md) sit beside the
+    // budget files in the same directory and may sort newer by name. The
+    // gate must skip them and enforce against the newest file that reports
+    // the budget benches — this test fails if the selection above ever
+    // lands on a comparison file or on a file missing a budget metric.
+    let metric_names: Vec<&str> = BUDGETS.iter().map(|(metric, _)| *metric).collect();
+    let (newest, run) = newest_file_with(&metric_names).expect(
+        "no committed results file carries the budget metrics; run the budget benches and commit the file",
+    );
+    assert!(
+        !newest.contains("reel-vs-remotion"),
+        "the budget gate picked {newest}.json, an analog-comparison file: enforcement belongs to the budget benches' file, not to a comparison"
+    );
+    let measurements = tool_measurements(&run);
+    for (metric, _) in BUDGETS {
+        assert!(
+            measurements.iter().any(|m| &m.metric == metric),
+            "the gate's file {newest}.json does not measure {metric}"
+        );
+    }
 }

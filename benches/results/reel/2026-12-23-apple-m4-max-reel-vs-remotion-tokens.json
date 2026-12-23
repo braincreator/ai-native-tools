@@ -1,0 +1,98 @@
+{
+ "tool": "reel",
+ "hardware": "Apple M4 Max, 16 cores, 128 GB RAM; macOS 26.3.1; load average 60.15 before and 60.15 after this family on 16 cores; UNTRUSTED: the one-minute load average was 60.15 before and 60.15 after, on 16 cores (the threshold is 8); the machine is shared and the runs competed with unrelated work, so the wall times are inflated and are recorded as they are (the counts are byte counts, not timings)",
+ "date": "2026-12-23",
+ "command": "sh benches/reel-vs-remotion.sh — what an agent must produce for the same video: the exact bytes of examples/reel/hello.toml and examples/reel/title-sequence.toml against the exact bytes of the TSX an agent must write for the same content in Remotion (src/index.ts and src/Root.tsx, which every project needs, plus one component file per composition). The TSX carries explanatory comments (the keyframe tables) that a minimal working file could omit; the comments are counted, and the difference is far larger than they are. input_tokens_real_* is counted with gpt-tokenizer 4.1.2 (the o200k_base vocabulary); input_tokens_est_* is the characters/4 estimate beside it. Characters and tokens are exact byte counts, not timings, so the load average cannot touch them. remotion 4.0.551, @remotion/cli 4.0.551, react 19.3.1, react-dom 19.3.1, node v22.22.3; gpt-tokenizer 4.1.2",
+ "results": [
+  {
+   "contender": {
+    "name": "reel",
+    "version": "0.1.0",
+    "role": "tool"
+   },
+   "measurements": [
+    {
+     "metric": "input_chars_hello",
+     "unit": "characters",
+     "value": 1124,
+     "samples": 1
+    },
+    {
+     "metric": "input_chars_titles",
+     "unit": "characters",
+     "value": 3259,
+     "samples": 1
+    },
+    {
+     "metric": "input_tokens_est_hello",
+     "unit": "tokens",
+     "value": 281,
+     "samples": 1
+    },
+    {
+     "metric": "input_tokens_est_titles",
+     "unit": "tokens",
+     "value": 815,
+     "samples": 1
+    },
+    {
+     "metric": "input_tokens_real_hello",
+     "unit": "tokens",
+     "value": 359,
+     "samples": 1
+    },
+    {
+     "metric": "input_tokens_real_titles",
+     "unit": "tokens",
+     "value": 1193,
+     "samples": 1
+    }
+   ]
+  },
+  {
+   "contender": {
+    "name": "remotion",
+    "version": "4.0.551",
+    "role": "analog"
+   },
+   "measurements": [
+    {
+     "metric": "input_chars_hello",
+     "unit": "characters",
+     "value": 2468,
+     "samples": 1
+    },
+    {
+     "metric": "input_chars_titles",
+     "unit": "characters",
+     "value": 6924,
+     "samples": 1
+    },
+    {
+     "metric": "input_tokens_est_hello",
+     "unit": "tokens",
+     "value": 617,
+     "samples": 1
+    },
+    {
+     "metric": "input_tokens_est_titles",
+     "unit": "tokens",
+     "value": 1731,
+     "samples": 1
+    },
+    {
+     "metric": "input_tokens_real_hello",
+     "unit": "tokens",
+     "value": 658,
+     "samples": 1
+    },
+    {
+     "metric": "input_tokens_real_titles",
+     "unit": "tokens",
+     "value": 2045,
+     "samples": 1
+    }
+   ]
+  }
+ ]
+}
