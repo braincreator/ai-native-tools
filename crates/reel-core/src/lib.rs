@@ -15,6 +15,7 @@ pub mod value {
     //! through `layout-core`.
     pub use layout_core::{Anchor, RawValue};
 }
+pub mod chart;
 pub mod contact_sheet;
 pub mod ease;
 pub mod encode;
@@ -26,6 +27,7 @@ pub mod raster;
 pub mod raw;
 pub mod resolved;
 pub mod schema;
+pub mod terminal;
 pub mod track;
 pub mod validate;
 
