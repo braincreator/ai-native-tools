@@ -194,13 +194,15 @@ pub struct SegmentJob {
 }
 
 /// Everything the render threads draw with, shared read-only: the timeline,
-/// its frame schedule, and the bytes their renderers are built from.
+/// its frame schedule, the bytes their renderers are built from, and the
+/// parsed terminal sessions and chart specs the planner consults.
 pub struct RenderContext<'a> {
     pub timeline: &'a Timeline,
     pub slots: &'a [FrameSlot],
     pub fonts: &'a [(String, Vec<u8>)],
     pub images: &'a [(String, Vec<u8>)],
     pub sizes: &'a CacheSizes,
+    pub sources: &'a crate::commands::Sources,
 }
 
 /// Encodes every uncached segment of `jobs`, with `workers` renderer
@@ -357,6 +359,7 @@ fn render_stripe(
         fonts,
         images,
         sizes,
+        sources,
     } = *context;
     // The parameters stay explicit: this is the body of one thread, and its
     // caller is the only place that builds them.
@@ -381,9 +384,14 @@ fn render_stripe(
         );
         return;
     }
+    let inputs = reel_core::plan::Inputs {
+        images: sizes,
+        terminals: sources,
+        charts: sources,
+    };
     for step in (worker..render_jobs.len()).step_by(workers) {
         let (_index, position) = render_jobs[step];
-        let pixmap = match render_at(timeline, slots[position].time, 1.0, sizes, &mut renderer) {
+        let pixmap = match render_at(timeline, slots[position].time, 1.0, &inputs, &mut renderer) {
             Ok(pixmap) => pixmap,
             Err(layout) => {
                 record(failure, EncodeError::Layout(layout));

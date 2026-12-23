@@ -4,18 +4,23 @@
 //! structs below and calls the same functions the MCP tools call, so the
 //! two cannot drift.
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use agent_contract::Location;
 use agent_contract::error::{ContractError, ContractResult, ErrorList};
+use reel_core::chart::ChartSpec;
 use reel_core::error::{in_file, line_column, parse};
-use reel_core::plan::{DrawOp, plan_with};
+use reel_core::plan::{DrawOp, Inputs, plan_with};
 use reel_core::raster::{font_family_name, image_size};
-use reel_core::raw::{RawBackground, RawContainer, RawImage, RawItem, RawTimeline};
+use reel_core::raw::{
+    RawBackground, RawChart, RawContainer, RawImage, RawItem, RawTerminal, RawTimeline,
+};
 use reel_core::resolved::{Background, Item, Timeline, resolve};
+use reel_core::terminal::{SourceError, TerminalSession};
 use reel_core::{
-    CacheSizes, ContactSheetResult, FrameResult, Pixmap, RenderResult, Renderer, ValidateResult,
-    png, validate,
+    CacheSizes, ChartSources, ContactSheetResult, FrameResult, Pixmap, RenderResult, Renderer,
+    TerminalSources, ValidateResult, parse_cast, parse_chart, parse_tape, png, validate,
 };
 
 /// The arguments of `reel frame` after parsing: values only, no flags.
@@ -217,6 +222,67 @@ pub fn parse_per_scene_str(given: Option<&str>, timeline_file: &str) -> Result<u
     }
 }
 
+// ---- the sources the input layers draw from ----
+
+/// The parsed terminal sessions and chart specs a command plans against:
+/// the files the timeline names by reference, read and parsed once per
+/// command, the way the images are decoded once. The renderer's workers
+/// share one of these read-only.
+#[derive(Default)]
+pub struct Sources {
+    /// A cast sits under its source path; a tape under its source path and
+    /// its prompt together, since the prompt is part of what the tape
+    /// compiles into.
+    terminals: HashMap<String, TerminalSession>,
+    charts: HashMap<String, ChartSpec>,
+}
+
+impl Sources {
+    /// The empty answer, for callers that plan without sources.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// The key a terminal session sits under: the source path, plus the
+    /// prompt for a tape (the unit separator never appears in a path).
+    fn terminal_key(source: &str, prompt: &str) -> String {
+        if is_tape(source) {
+            format!("{source}\u{1f}{prompt}")
+        } else {
+            source.to_owned()
+        }
+    }
+}
+
+impl TerminalSources for Sources {
+    fn session(&self, source: &str, prompt: &str) -> Option<&TerminalSession> {
+        self.terminals
+            .get(&Self::terminal_key(source, prompt))
+            .or_else(|| self.terminals.get(source))
+    }
+}
+
+impl ChartSources for Sources {
+    fn chart(&self, source: &str) -> Option<&ChartSpec> {
+        self.charts.get(source)
+    }
+}
+
+/// Whether a source path names a VHS tape; anything else that parses is a
+/// cast, and anything else at all is refused before parsing.
+fn is_tape(source: &str) -> bool {
+    Path::new(source)
+        .extension()
+        .is_some_and(|ext| ext == "tape")
+}
+
+/// Whether a source path names a format the terminal layer reads.
+fn known_terminal_source(source: &str) -> bool {
+    Path::new(source)
+        .extension()
+        .is_some_and(|ext| ext == "tape" || ext == "cast")
+}
+
 // ---- the commands ----
 
 /// `reel validate`: parse, substitute, validate. No rendering.
@@ -253,10 +319,16 @@ pub fn render_frame(args: &FrameCommand) -> ContractResult<FrameResult> {
 
     // Planning needs each image's pixel size while the measurer holds the
     // renderer mutably, so the sizes are snapshotted and the two borrow the
-    // renderer separately.
+    // renderer separately. The terminal sessions and chart specs load() has
+    // parsed answer the other two questions.
     let sizes = CacheSizes::new(renderer.image_sizes());
+    let inputs = Inputs {
+        images: &sizes,
+        terminals: &loaded.sources,
+        charts: &loaded.sources,
+    };
     let frame_plan =
-        match plan_with(&timeline, at, scale, &sizes, &mut renderer) {
+        match plan_with(&timeline, at, scale, &inputs, &mut renderer) {
             Ok(Some(frame_plan)) => frame_plan,
             Ok(None) => {
                 return Err(ErrorList::one(
@@ -419,16 +491,21 @@ pub fn render_contact_sheet_full(
 
     // One tile that cannot be planned is one error for the sheet, at the
     // container's line, and nothing is written.
+    let sizes = CacheSizes::new(renderer.image_sizes());
+    let inputs = Inputs {
+        images: &sizes,
+        terminals: &loaded.sources,
+        charts: &loaded.sources,
+    };
     let sheet =
-        reel_core::contact_sheet::render(&timeline, per_scene, scale, &mut renderer).map_err(
-            |layout| {
+        reel_core::contact_sheet::render(&timeline, per_scene, scale, &inputs, &mut renderer)
+            .map_err(|layout| {
                 let message = layout.message.clone();
                 ErrorList::one(
                     ContractError::new("INPUT_LAYOUT", layout.message, layout.hint)
                         .at(item_location(&loaded.text, &args.path, &message)),
                 )
-            },
-        )?;
+            })?;
 
     write_png(&sheet, &out, "sheet", &timeline_file)?;
 
@@ -498,6 +575,9 @@ pub fn render_timeline(args: &RenderCommand) -> ContractResult<RenderResult> {
         text,
         fonts,
         images,
+        sources,
+        terminals,
+        charts,
     } = loaded;
 
     // H.264 in yuv420p needs even dimensions; a PNG frame may be odd, a
@@ -563,6 +643,16 @@ pub fn render_timeline(args: &RenderCommand) -> ContractResult<RenderResult> {
         .iter()
         .map(|(path, bytes)| (path.as_str(), bytes))
         .collect();
+    // The terminal and chart bytes the cache keys hash, keyed by source
+    // name: the same read-once list `load` built.
+    let terminal_bytes: std::collections::HashMap<&str, &Vec<u8>> = terminals
+        .iter()
+        .map(|source| (source.source.as_str(), &source.bytes))
+        .collect();
+    let chart_bytes: std::collections::HashMap<&str, &Vec<u8>> = charts
+        .iter()
+        .map(|source| (source.source.as_str(), &source.bytes))
+        .collect();
 
     let settings = crate::video::EncoderSettings {
         width,
@@ -581,6 +671,7 @@ pub fn render_timeline(args: &RenderCommand) -> ContractResult<RenderResult> {
         let scene = &timeline.scenes[scene_index];
         let scene_fonts = referenced_fonts(scene, &fonts_by_name);
         let scene_images = referenced_images(scene, &images_by_path);
+        let scene_sources = referenced_sources(scene, &terminal_bytes, &chart_bytes);
         let key = crate::cache::SegmentKey {
             settings: &label,
             scale: 1.0,
@@ -593,6 +684,7 @@ pub fn render_timeline(args: &RenderCommand) -> ContractResult<RenderResult> {
             scene_index,
             fonts: &scene_fonts,
             images: &scene_images,
+            sources: &scene_sources,
         }
         .hex();
         let cached = cache.contains(&key);
@@ -623,6 +715,7 @@ pub fn render_timeline(args: &RenderCommand) -> ContractResult<RenderResult> {
         fonts: &font_bytes,
         images: &image_bytes,
         sizes: &sizes,
+        sources: &sources,
     };
     let segments = crate::video::encode_segments(
         &ffmpeg,
@@ -725,6 +818,42 @@ fn image_paths(items: &[Item], into: &mut std::collections::BTreeSet<String>) {
                 into.insert(image.path.clone());
             }
             Item::Container(container) => image_paths(&container.items, into),
+            _ => {}
+        }
+    }
+}
+
+/// The terminal and chart sources one scene references, with their bytes,
+/// in source order: what the scene's pixels depend on besides its fonts
+/// and images, for the cache key. Children of containers included.
+fn referenced_sources(
+    scene: &reel_core::Scene,
+    terminal_bytes: &std::collections::HashMap<&str, &Vec<u8>>,
+    chart_bytes: &std::collections::HashMap<&str, &Vec<u8>>,
+) -> Vec<(String, Vec<u8>)> {
+    let mut names = std::collections::BTreeSet::new();
+    source_names(&scene.items, &mut names);
+    names
+        .into_iter()
+        .filter_map(|name| {
+            terminal_bytes
+                .get(name.as_str())
+                .or_else(|| chart_bytes.get(name.as_str()))
+                .map(|bytes| (name, (*bytes).clone()))
+        })
+        .collect()
+}
+
+fn source_names(items: &[Item], into: &mut std::collections::BTreeSet<String>) {
+    for item in items {
+        match item {
+            Item::Terminal(terminal) => {
+                into.insert(terminal.source.clone());
+            }
+            Item::Chart(chart) => {
+                into.insert(chart.source.clone());
+            }
+            Item::Container(container) => source_names(&container.items, into),
             _ => {}
         }
     }
@@ -861,13 +990,27 @@ struct ImageFile {
 /// What loading yields: the timeline, the raw model it was parsed from (the
 /// segment cache keys hash its tables), its text (so a planning error can be
 /// located later), the font files that passed detection as `(name, path)`
-/// pairs, and the image files named by the scenes.
+/// pairs, the image files named by the scenes, and the terminal and chart
+/// sources — parsed for the planner, bytes for the cache keys.
 struct Loaded {
     raw: reel_core::raw::RawTimeline,
     timeline: Timeline,
     text: String,
     fonts: Vec<(String, String)>,
     images: Vec<ImageFile>,
+    sources: Sources,
+    terminals: Vec<SourceFile>,
+    charts: Vec<SourceFile>,
+}
+
+/// One terminal or chart source the timeline names: its key (source path,
+/// plus the prompt for a tape), the source name the resolved model carries,
+/// and the bytes the cache keys hash. Every problem a source can have is
+/// reported while `load` parses it, so nothing here locates a later error.
+struct SourceFile {
+    key: String,
+    source: String,
+    bytes: Vec<u8>,
 }
 
 /// Reads the timeline file, parses, resolves and validates it, and checks
@@ -942,6 +1085,7 @@ fn load(path: &str) -> Result<Loaded, ErrorList> {
     // location search looks for. A timeline whose resolve failed is not
     // searched: its paths may name variables that never resolved.
     let mut images = Vec::new();
+    let mut source_collections = SourceCollections::new();
     if let Some(timeline) = &timeline {
         for (index, scene) in timeline.scenes.iter().enumerate() {
             let raw_scene = &raw.scenes[index];
@@ -970,6 +1114,19 @@ fn load(path: &str) -> Result<Loaded, ErrorList> {
                 &raw_scene.items,
             );
         }
+        // The terminal sessions and chart specs, beside the images: the
+        // same walk, the same located errors, one parse per distinct source.
+        for (index, scene) in timeline.scenes.iter().enumerate() {
+            collect_item_sources(
+                &mut source_collections,
+                &mut errors,
+                &text,
+                path,
+                &directory,
+                &scene.items,
+                &raw.scenes[index].items,
+            );
+        }
     }
 
     if !errors.0.is_empty() {
@@ -983,6 +1140,9 @@ fn load(path: &str) -> Result<Loaded, ErrorList> {
         text,
         fonts,
         images,
+        sources: source_collections.sources,
+        terminals: source_collections.terminals,
+        charts: source_collections.charts,
     })
 }
 
@@ -1083,6 +1243,229 @@ fn collect_item_images(
             }
             _ => {}
         }
+    }
+}
+
+/// What one load collects: the parsed sources the planner consults, and
+/// the bytes the cache keys hash.
+struct SourceCollections {
+    sources: Sources,
+    terminals: Vec<SourceFile>,
+    charts: Vec<SourceFile>,
+}
+
+impl SourceCollections {
+    fn new() -> Self {
+        Self {
+            sources: Sources::new(),
+            terminals: Vec::new(),
+            charts: Vec::new(),
+        }
+    }
+}
+
+/// Collects the terminal sessions and chart specs a scene's items name,
+/// children of containers included: the resolved and raw items walk side by
+/// side, so the written path gives the location the same way an image's
+/// does. One distinct source parses once; the parsed session or spec goes
+/// into the collections and its bytes with it. A missing file, an
+/// unreadable one, a bad cast header, a refused tape command or a broken
+/// chart spec is reported at the item's `source` line — and the source
+/// file's own line, when the format names one.
+fn collect_item_sources(
+    collections: &mut SourceCollections,
+    errors: &mut ErrorList,
+    text: &str,
+    file: &str,
+    directory: &Path,
+    items: &[Item],
+    raw_items: &[RawItem],
+) {
+    for (index, item) in items.iter().enumerate() {
+        match item {
+            Item::Terminal(terminal) => {
+                let written = match raw_items.get(index) {
+                    Some(RawItem::Terminal(RawTerminal { source, .. })) => source.as_str(),
+                    _ => &terminal.source,
+                };
+                let marker = format!("source = \"{written}\"");
+                let key = Sources::terminal_key(&terminal.source, &terminal.prompt);
+                if collections.terminals.iter().any(|stored| stored.key == key) {
+                    continue;
+                }
+                let location = source_location(text, file, &marker, collections.terminals.len());
+                if !known_terminal_source(written) {
+                    errors.push(
+                        ContractError::new(
+                            "INPUT_TYPE",
+                            format!(
+                                "the terminal's source is \"{written}\", which is neither a .cast nor a .tape"
+                            ),
+                            "source is a session file: \"session.cast\" (asciicast v2) or \"demo.tape\" (a VHS tape)",
+                        )
+                        .at(location),
+                    );
+                    continue;
+                }
+                match std::fs::read(directory.join(written)) {
+                    Ok(bytes) => match parse_terminal(&bytes, written, &terminal.prompt) {
+                        Ok(session) => {
+                            collections
+                                .sources
+                                .terminals
+                                .insert(key.clone(), session);
+                            collections.terminals.push(SourceFile {
+                                key,
+                                source: terminal.source.clone(),
+                                bytes,
+                            });
+                        }
+                        Err(failures) => {
+                            for failure in failures {
+                                errors.push(
+                                    ContractError::new(
+                                        failure.code,
+                                        failure.message,
+                                        failure.hint,
+                                    )
+                                    .at(Location {
+                                        file: written.to_owned(),
+                                        line: failure.line as u32,
+                                        column: 1,
+                                    }),
+                                );
+                            }
+                        }
+                    },
+                    Err(_) => errors.push(
+                        ContractError::new(
+                            "INPUT_TERMINAL_MISSING",
+                            format!(
+                                "the terminal's source \"{}\" does not exist or cannot be read",
+                                terminal.source
+                            ),
+                            format!(
+                                "create the session file or fix the path; paths are relative to the timeline file, and reel looked for {}",
+                                directory.join(written).display()
+                            ),
+                        )
+                        .at(location),
+                    ),
+                }
+            }
+            Item::Chart(chart) => {
+                let written = match raw_items.get(index) {
+                    Some(RawItem::Chart(RawChart { source, .. })) => source.as_str(),
+                    _ => &chart.source,
+                };
+                let marker = format!("source = \"{written}\"");
+                if collections
+                    .charts
+                    .iter()
+                    .any(|stored| stored.key == chart.source)
+                {
+                    continue;
+                }
+                let location = source_location(text, file, &marker, collections.charts.len());
+                match std::fs::read(directory.join(written)) {
+                    Ok(bytes) => match parse_chart(&bytes) {
+                        Ok(spec) => {
+                            collections
+                                .sources
+                                .charts
+                                .insert(chart.source.clone(), spec);
+                            collections.charts.push(SourceFile {
+                                key: chart.source.clone(),
+                                source: chart.source.clone(),
+                                bytes,
+                            });
+                        }
+                        Err(failures) => {
+                            for failure in failures {
+                                errors.push(
+                                    ContractError::new(
+                                        failure.code,
+                                        failure.message,
+                                        failure.hint,
+                                    )
+                                    .at(Location {
+                                        file: written.to_owned(),
+                                        line: failure.line as u32,
+                                        column: failure.column as u32,
+                                    }),
+                                );
+                            }
+                        }
+                    },
+                    Err(_) => errors.push(
+                        ContractError::new(
+                            "INPUT_CHART_MISSING",
+                            format!(
+                                "the chart's source \"{}\" does not exist or cannot be read",
+                                chart.source
+                            ),
+                            format!(
+                                "create the spec file or fix the path; paths are relative to the timeline file, and reel looked for {}",
+                                directory.join(written).display()
+                            ),
+                        )
+                        .at(location),
+                    ),
+                }
+            }
+            Item::Container(container) => {
+                let raw_children: &[RawItem] = match raw_items.get(index) {
+                    Some(RawItem::Row(RawContainer { items, .. }))
+                    | Some(RawItem::Column(RawContainer { items, .. })) => items,
+                    _ => &[],
+                };
+                collect_item_sources(
+                    collections,
+                    errors,
+                    text,
+                    file,
+                    directory,
+                    &container.items,
+                    raw_children,
+                );
+            }
+            _ => {}
+        }
+    }
+}
+
+/// Parses one terminal source by its extension: `.cast` as asciicast v2,
+/// `.tape` as a VHS tape compiled against the item's prompt.
+fn parse_terminal(
+    bytes: &[u8],
+    written: &str,
+    prompt: &str,
+) -> Result<TerminalSession, Vec<SourceError>> {
+    if is_tape(written) {
+        let text = String::from_utf8(bytes.to_vec()).map_err(|_| {
+            vec![SourceError {
+                line: 1,
+                code: "INPUT_TERMINAL_UNREADABLE",
+                message: "the tape is not UTF-8 text".to_owned(),
+                hint: "a VHS tape is UTF-8 text".to_owned(),
+            }]
+        })?;
+        parse_tape(&text, prompt)
+    } else {
+        parse_cast(bytes)
+    }
+}
+
+/// The line a terminal or chart source is written on: the `occurrence`-th
+/// `source = "…"` line, found by search the way an image path is.
+fn source_location(text: &str, file: &str, marker: &str, occurrence: usize) -> Location {
+    match nth_line_offset(text, marker, occurrence) {
+        Some(offset) => located(text, file, offset),
+        None => Location {
+            file: file.to_owned(),
+            line: 1,
+            column: 1,
+        },
     }
 }
 

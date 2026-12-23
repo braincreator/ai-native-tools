@@ -20,8 +20,9 @@ use reel_core::raw::RawTimeline;
 
 /// The tag of the key scheme. Raising it retires every stored segment at
 /// once: the shape of what a segment must hold changed, or the way the key
-/// is computed did.
-const SCHEME: &str = "reel-segment-1";
+/// is computed did. The terminal and chart sources joined the key when the
+/// input layers arrived.
+const SCHEME: &str = "reel-segment-2";
 
 /// The store of encoded segments.
 pub struct SegmentCache {
@@ -107,6 +108,9 @@ pub struct SegmentKey<'a> {
     pub fonts: &'a [(String, Vec<u8>)],
     /// The images the scene references: path and bytes, in path order.
     pub images: &'a [(String, Vec<u8>)],
+    /// The terminal sessions and chart specs the scene references: source
+    /// name and bytes, in name order.
+    pub sources: &'a [(String, Vec<u8>)],
 }
 
 impl SegmentKey<'_> {
@@ -135,6 +139,9 @@ impl SegmentKey<'_> {
         }
         for (path, bytes) in self.images {
             key.str(path).bytes(bytes);
+        }
+        for (source, bytes) in self.sources {
+            key.str(source).bytes(bytes);
         }
         key.hex()
     }
@@ -196,6 +203,7 @@ duration = 1.0
             10,
             &[("sans".to_owned(), b"font".to_vec())],
             &[("img/logo.png".to_owned(), b"image".to_vec())],
+            &[],
         )
     }
 
@@ -209,6 +217,7 @@ duration = 1.0
         frames: u64,
         fonts: &[(String, Vec<u8>)],
         images: &[(String, Vec<u8>)],
+        sources: &[(String, Vec<u8>)],
     ) -> String {
         SegmentKey {
             settings,
@@ -222,6 +231,7 @@ duration = 1.0
             scene_index: scene,
             fonts,
             images,
+            sources,
         }
         .hex()
     }
@@ -294,6 +304,7 @@ duration = 1.0
             10,
             &fonts(b"other-font"),
             &images(b"image"),
+            &[],
         );
         assert_ne!(changed_font, base, "a font's bytes did not change the key");
         let changed_image = key_of(
@@ -305,6 +316,7 @@ duration = 1.0
             10,
             &fonts(b"font"),
             &images(b"other-image"),
+            &[],
         );
         assert_ne!(
             changed_image, base,
@@ -319,6 +331,7 @@ duration = 1.0
             10,
             &fonts(b"font"),
             &images(b"image"),
+            &[],
         );
         assert_ne!(
             different_settings, base,
@@ -335,6 +348,7 @@ duration = 1.0
             10,
             &fonts(b"font"),
             &images(b"image"),
+            &[],
         );
         assert_ne!(shifted, base, "the frame range did not change the key");
         // The scale.
@@ -347,7 +361,49 @@ duration = 1.0
             10,
             &fonts(b"font"),
             &images(b"image"),
+            &[],
         );
         assert_ne!(scaled, base, "the scale did not change the key");
+        // A terminal session's bytes the scene names: another key.
+        let changed_source = key_of(
+            TWO_SCENES,
+            0,
+            SETTINGS,
+            1.0,
+            0,
+            10,
+            &fonts(b"font"),
+            &images(b"image"),
+            &[("session.cast".to_owned(), b"other-cast".to_vec())],
+        );
+        assert_ne!(
+            changed_source, base,
+            "a source's bytes did not change the key"
+        );
+        assert_eq!(
+            key_of(
+                TWO_SCENES,
+                0,
+                SETTINGS,
+                1.0,
+                0,
+                10,
+                &fonts(b"font"),
+                &images(b"image"),
+                &[("session.cast".to_owned(), b"cast".to_vec())],
+            ),
+            key_of(
+                TWO_SCENES,
+                0,
+                SETTINGS,
+                1.0,
+                0,
+                10,
+                &fonts(b"font"),
+                &images(b"image"),
+                &[("session.cast".to_owned(), b"cast".to_vec())],
+            ),
+            "the same sources give the same key"
+        );
     }
 }
