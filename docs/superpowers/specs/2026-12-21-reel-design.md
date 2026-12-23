@@ -113,7 +113,7 @@ background = { image = "img/backdrop.png", fit = "cover" }
 | Fill | A color, or a linear gradient: `colors` (two or more) and `direction` (`down`, `up`, `left`, `right`, `down_right`, `down_left`) |
 | Geometry | `x`, `y`, `w`, `h` as a number in pixels or a string with `%`, relative to the output size |
 | Anchor | Which point of the item `x`, `y` places: `top_left` (default), `top`, `top_right`, `left`, `center`, `right`, `bottom_left`, `bottom`, `bottom_right` |
-| Layers | `rect`, `text`, `image`; drawn in file order, later on top |
+| Layers | `rect`, `text`, `image`, `terminal`, `chart`, and the `row`/`column` containers; drawn in file order, later on top |
 | Rectangles | `radius` (default 0), optional `stroke` with `color` and `width` |
 | Images | PNG or JPEG; `fit` is `stretch` (default), `contain` or `cover`; needs `w` or `h`, the other follows from the image's aspect ratio |
 | Animation | Any animatable property on keyframes; see 3.3 |
@@ -181,6 +181,13 @@ Each error carries `code`, `message`, `location` (file, line, column from the TO
 | `INPUT_LABEL_FONT` | The timeline of `reel contact-sheet` has no entry under `[fonts]`, so there is no font to label the tiles with | To add at least one entry under `[fonts]` |
 | `INPUT_OUT_EXISTS` | The `--out` file of `reel frame` already exists | To pass `--force` or choose another path with `--out` |
 | `INPUT_OUT_WRITE` | The `--out` file of `reel frame` cannot be written | To check that the directory exists and is writable, or choose another path with `--out` |
+| `INPUT_TERMINAL_MISSING` | A `terminal` item's source file does not exist | The path as resolved |
+| `INPUT_TERMINAL_UNREADABLE` | A `.cast` or `.tape` source is not parseable at all | What was wrong on the first bad line |
+| `INPUT_TERMINAL_FORMAT` | A cast header is not asciicast v2, or a source line is malformed | The line in the source, and the expected form |
+| `INPUT_TERMINAL_UNSUPPORTED` | A tape names a command or setting the line-based model cannot play (a real shell's `Output`, `Require`, `Wait`, arrow or function keys, a named `Set Theme`) | The supported set, and the command and line refused |
+| `INPUT_CHART_MISSING` | A `chart` item's source file does not exist | The path as resolved |
+| `INPUT_CHART_UNREADABLE` | A chart source is not valid JSON | The parser's message and position |
+| `INPUT_CHART_FORMAT` | A chart source parses but has the wrong shape | The field expected, with an example |
 
 Validation stops at the first class that makes later checks meaningless: a file that does not parse yields only `INPUT_TOML`.
 
@@ -224,6 +231,11 @@ Targets, enforced in CI once the `ship` check stage exists. Measurements from th
 | PNG encode of one 1080p frame | 50 ms |
 | `frame --scale 0.25` end to end | 80 ms, including process start |
 | Cold start of `reel validate` | 20 ms |
+| Raster of one 1080p frame that is one full-screen terminal window | 10 ms per core |
+| Parse of one cast of 10 000 events | 20 ms |
+| Layout of one chart of 12 series | 2 ms |
+
+The last three were declared with the terminal and chart layers (section 13), before their first measurement; the numbers commit under `benches/results/reel/` only from a run whose one-minute load average stayed below half the cores before and after, the same rule the budget gate applies.
 
 PNG encoding is a separate budget because it costs about fifty times the rasterization (18–20 ms against 0.4 ms in the probe). Video frames will go to the encoder as raw pixels, never as PNG.
 
@@ -330,3 +342,35 @@ Fonts with color glyphs are not reliably rendered in this stage: the shaping lib
 ### 12.6 Build for the browser
 
 The core must still compile for `wasm32-unknown-unknown`; from this stage on a script checks it and CI runs the script.
+
+## 13. Stage 3 details: terminal recordings and charts
+
+Added on 2026-12-23. Sections 1 to 12 still hold; this section makes the two input layers precise. The plan that worked them out, with the sources read and cited that day, is `docs/superpowers/plans/2026-12-23-reel-inputs.md`.
+
+### 13.1 Terminal scenes without screen recording
+
+A `terminal` item draws a styled terminal window whose content is a recorded session. The window is geometry the timeline owns: a rounded rectangle with a title bar, three traffic-light dots, an optional title text, a padded screen area, and a block cursor that blinks on a declared period (`cursor_blink`, seconds; `0` = steady). The content comes from a file named like an image is, read by the binary, never by the core.
+
+- **Sources.** `source = "session.cast"` — asciicast v2 — or `source = "demo.tape"` — a VHS tape.
+- **asciicast v2 only.** The header line must be a JSON object with `"version"` = 2, `width` and `height`; `version` = 3 is refused (`INPUT_TERMINAL_FORMAT`) because v3 is not a small difference: relative intervals instead of absolute event times, `term: { cols, rows }` instead of `width`/`height`, no `duration`, and an exit event. The event lines are `[time, code, data]`; `"o"` (output) feeds the model, `"i"` (input) is ignored (the tty's own echo arrives as `"o"`), `"m"` (marker) and `"r"` (resize) are ignored, and unknown codes are ignored, as the format tells players to do. The window's columns and rows come from the item's box and font, never from the header.
+- **The model is lines, not an emulator.** Printable characters append at the cursor; `\n` ends the line; a lone `\r` returns the cursor to the line's first column, so `\r`-driven progress lines overwrite; `\b` steps back. ANSI escapes are consumed; SGR (`…m`) is honored for bold, default, 3-bit, 16-color, 256-color and 24-bit foregrounds and backgrounds, and reset. Every other escape sequence — cursor addressing, alternate screen, scroll regions, window titles — is consumed and ignored. The window shows the last lines that fit its height.
+- **The tape subset.** A `.tape` runs against a line-based prompt model, not a shell: `Type "…"` echoes (with `\n` committing lines — the output the tape itself types), `Enter`, `Space`, `Backspace [n]`, `Sleep <time>` (`0.5`, `100ms`, `2s`, `1m`), `Ctrl+C` (`^C`, new prompt), `Ctrl+L` (clears the screen), `Hide`/`Show` (the commands between run at zero visible time, the way VHS's captured video jumps), repeat counts (`Enter 2`), per-command `@<time>`, and `Set` for `FontSize`, `Width`, `Height`, `Theme` (JSON `{ "fg", "bg", "palette" }` only — a named theme is refused), `TypingSpeed`, `LineHeight`, `Padding`, `CursorBlink`. Each key costs the typing speed, VHS's default of 50 ms. A tape that needs a real shell is refused with `INPUT_TERMINAL_UNSUPPORTED` naming the command and the tape line: `Output`, `Require`, `Wait`, `Source`, `Screenshot`, `Copy`, `Paste`, `Env`, `Set Shell`, every arrow, `Tab`, `Escape`, `Delete`, `Insert`, `Home`, `End`, `PageUp`, `PageDown`, `ScrollUp`, `ScrollDown`, `Alt`/`Shift` chords, and any `Ctrl` but C and L. The prompt string is the timeline item's `prompt` field (empty hides it), not a tape setting.
+- **Colors.** The cast header's `theme.palette`, when present, seeds the ANSI palette; otherwise the standard 16-color xterm palette. The item's `background`, `foreground` and `chrome` colors win for the window itself. The title text is the item's `title`, else the cast header's `title`, else its `command`.
+- **Session time.** The session plays from the item's scene start; `start = <seconds>` begins that many seconds into the session (default 0). A session longer than the scene is cut off; a scene longer than the session holds its last screen.
+
+### 13.2 Chart blocks
+
+A `chart` item draws a chart from a JSON file named like an image, following the same by-reference rule as fonts and images. The spec takes `type`, `data` (array of row objects), `encoding.label` / `encoding.value` / `encoding.series`, and `options.unit` from ztd-charts' JSON spec, and adds `options.stack`, `options.area`, `options.decimals`, `options.max`, `options.hole` (donut hole as a fraction of the radius, 0 to 1), `options.better` (`"up"` or `"down"`, which delta sign is good), and `options.colors` (hex list). Kinds: `bar` (grouped; stacked with `options.stack`), `line` (with an optional area fill), `donut`, `stat` (one `data` object: `label`, `value`, optional `delta` and `note`).
+
+- **Reveal.** `reveal` is an animatable property of `chart` items only: a track of fractions 0 to 1, first key at t = 0, the existing easing and named animations. Bars grow, the line draws through the revealed fraction, the donut sweeps, the stat counts up through the formatter. A value outside 0 to 1 is `INPUT_ITEM_GEOMETRY`.
+- **Numbers exactly.** The formatter prints the shortest text that reads back as the given number, or fixed `options.decimals` when given. No thousands separators, no adaptive precision; at reveal = 1 the screen carries the data.
+- **Chart text.** The item's `font` and base `size` draw the labels; `color` is the label ink, `grid` the grid-line color.
+- **Errors.** No series (or none with numbers), a value that is not a number, a negative `hole`, a stat without a value: `INPUT_ITEM_GEOMETRY`, located at the item. Unreadable JSON: `INPUT_CHART_UNREADABLE`. Parsed but the wrong shape: `INPUT_CHART_FORMAT`. Missing file: `INPUT_CHART_MISSING`.
+
+### 13.3 The MCP server
+
+No new tool. The layers are timeline content: `validate_timeline` and `render_frame` already load and report them, and the `tools/list` budget stays as it is.
+
+### 13.4 Testing
+
+Golden frames as in section 7: one terminal frame and one chart frame per platform, byte-identical. The formatter, the ANSI model, the tape interpreter and the chart layout carry unit tests; the new error codes carry validator tests in the `bad-*.toml` fixture style. The benches report the three budgets of section 8 (`cargo bench -p reel-core --bench inputs`).
