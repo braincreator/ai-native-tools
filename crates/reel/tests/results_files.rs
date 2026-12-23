@@ -180,3 +180,28 @@ fn a_measured_metric_without_a_budget_stays_unenforced() {
         "font_load_ms is in BUDGETS, but the design states no budget for it; name the section that states one or take it out"
     );
 }
+
+#[test]
+fn the_budget_gate_never_picks_an_analog_comparison_file() {
+    // The analog-comparison files of the Remotion measurement (the plan
+    // docs/superpowers/plans/2026-12-23-reel-vs-remotion.md) sit beside the
+    // budget files in the same directory and may sort newer by name. The
+    // gate must skip them and enforce against the newest file that reports
+    // the budget benches — this test fails if the selection above ever
+    // lands on a comparison file or on a file missing a budget metric.
+    let metric_names: Vec<&str> = BUDGETS.iter().map(|(metric, _)| *metric).collect();
+    let (newest, run) = newest_file_with(&metric_names).expect(
+        "no committed results file carries the budget metrics; run the budget benches and commit the file",
+    );
+    assert!(
+        !newest.contains("reel-vs-remotion"),
+        "the budget gate picked {newest}.json, an analog-comparison file: enforcement belongs to the budget benches' file, not to a comparison"
+    );
+    let measurements = tool_measurements(&run);
+    for (metric, _) in BUDGETS {
+        assert!(
+            measurements.iter().any(|m| &m.metric == metric),
+            "the gate's file {newest}.json does not measure {metric}"
+        );
+    }
+}
