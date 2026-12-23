@@ -1,0 +1,213 @@
+# The reel-inputs example: a terminal scene from a recorded session, a
+# scene a VHS tape types, and charts animated by reveal keyframes — the
+# demo-video shapes the terminal and chart layers exist for. 38 s at
+# 1920x1080, 30 fps.
+#
+#   reel validate examples/reel/terminal.toml --json
+#   reel frame examples/reel/terminal.toml --at 20 --scale 0.25
+#   reel render examples/reel/terminal.toml --out terminal.mp4
+#
+# The session file is a hand-written asciicast v2 recording (design section
+# 13.1): the same file `asciinema play` would play. The tape is a VHS
+# script under the subset reel's prompt model plays. The numbers on the
+# framing card are the committed measurement of reel itself, from
+# benches/results/reel/2026-12-23-apple-m4-max-low-load.json, with its
+# conditions in the note; the run counts in the charts are the demo
+# session's own story, not measurements.
+
+[output]
+width = 1920
+height = 1080
+fps = 30
+
+[vars]
+product = "growo"
+harness = "growo-harness"
+
+[fonts]
+sans = "fonts/Inter.ttf"
+sans_bold = "fonts/Inter.ttf"
+mono = "fonts/JetBrainsMono.ttf"
+
+[palette]
+background = "#0b0e14"
+ink = "#f2f5f9"
+muted = "#9aa7b8"
+accent = [30, 144, 255]
+good = "#3fb950"
+
+[animations.fade_in]
+keys = [{ t = 0.0, opacity = 0.0 }, { t = 0.7, opacity = 1.0, ease = "out_cubic" }]
+
+[animations.rise]
+keys = [{ t = 0.0, y = "54%", opacity = 0.0 }, { t = 0.8, y = "50%", opacity = 1.0, ease = "out_cubic" }]
+
+[animations.slide_in]
+keys = [{ t = 0.0, x = "56%", opacity = 0.0 }, { t = 0.9, x = "54%", opacity = 1.0, ease = "out_cubic" }]
+
+# ---- title -----------------------------------------------------------------
+
+[[scenes]]
+id = "title"
+duration = 4.0
+background = { colors = ["#0d1220", "#0b0e14"], direction = "down" }
+
+  [[scenes.items]]
+  type = "text"
+  text = "The plan ran itself."
+  font = "sans_bold"
+  size = 96
+  color = "ink"
+  x = "50%"
+  y = "48%"
+  anchor = "center"
+  animate = "rise"
+
+  [[scenes.items]]
+  type = "text"
+  text = "A week of ${harness} runs, recorded — not screen-captured."
+  font = "sans"
+  size = 40
+  color = "muted"
+  x = "50%"
+  y = "58%"
+  anchor = "center"
+  animate = "fade_in"
+
+# ---- the recorded session, beside its caption -------------------------------
+
+[[scenes]]
+id = "session"
+duration = 12.0
+background = "background"
+
+  [[scenes.items]]
+  type = "terminal"
+  source = "sessions/harness-session.cast"
+  x = 100
+  y = 150
+  w = "52%"
+  h = "72%"
+  title = "${product} · harness"
+  font = "mono"
+  size = 24
+  line_height = 1.4
+  cursor_blink = 1.0
+  start = 30.0
+  radius = 16
+  animate = "fade_in"
+
+  [[scenes.items]]
+  type = "text"
+  text = "One recording, three cuts."
+  font = "sans_bold"
+  size = 44
+  color = "ink"
+  x = "78%"
+  y = "30%"
+  anchor = "top"
+  animate = "slide_in"
+
+  [[scenes.items]]
+  type = "text"
+  text = "The cast's own timestamps decide\nwhat is on screen at every frame —\nthe same file asciinema plays."
+  font = "sans"
+  size = 28
+  color = "muted"
+  x = "78%"
+  y = "40%"
+  anchor = "top"
+  line_height = 42
+  animate = "fade_in"
+
+# ---- the tape the model itself types ----------------------------------------
+
+[[scenes]]
+id = "setup"
+duration = 8.0
+background = "background"
+
+  [[scenes.items]]
+  type = "terminal"
+  source = "sessions/harness-setup.tape"
+  x = "20%"
+  y = 180
+  w = "60%"
+  h = "62%"
+  title = "the plan, from the brief"
+  font = "mono"
+  size = 26
+  prompt = "❯ "
+  radius = 16
+  animate = "fade_in"
+
+  [[scenes.items]]
+  type = "text"
+  text = "A VHS tape under the subset the prompt model plays"
+  font = "sans"
+  size = 32
+  color = "muted"
+  x = "50%"
+  y = "88%"
+  anchor = "center"
+  animate = "fade_in"
+
+# ---- the week's runs, growing in ---------------------------------------------
+
+[[scenes]]
+id = "sprint"
+duration = 8.0
+background = "background"
+
+  [[scenes.items]]
+  type = "text"
+  text = "Plans written and renders served"
+  font = "sans_bold"
+  size = 56
+  color = "ink"
+  x = "50%"
+  y = 90
+  anchor = "top"
+  animate = "fade_in"
+
+  [[scenes.items]]
+  type = "chart"
+  source = "charts/sprint.json"
+  x = 360
+  y = 220
+  w = "60%"
+  h = "66%"
+  font = "sans"
+  size = 26
+  color = "ink"
+  grid = "#232a36"
+  keys = [{ t = 0.0, reveal = 0.0 }, { t = 2.2, reveal = 1.0, ease = "out_cubic" }]
+
+# ---- the number and the split -------------------------------------------------
+
+[[scenes]]
+id = "framing"
+duration = 6.0
+background = "background"
+
+  [[scenes.items]]
+  type = "chart"
+  source = "charts/framing.json"
+  x = 200
+  y = 300
+  w = "34%"
+  h = "44%"
+  font = "sans"
+  size = 30
+  keys = [{ t = 0.0, reveal = 0.0 }, { t = 1.6, reveal = 1.0, ease = "out_cubic" }]
+
+  [[scenes.items]]
+  type = "chart"
+  source = "charts/split.json"
+  x = "58%"
+  y = 220
+  w = "30%"
+  h = "60%"
+  font = "sans"
+  size = 30
+  keys = [{ t = 0.0, reveal = 0.0 }, { t = 0.4, reveal = 0.0 }, { t = 2.2, reveal = 1.0, ease = "out_cubic" }]

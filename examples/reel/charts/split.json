@@ -1,0 +1,20 @@
+{
+  "type": "donut",
+  "data": [
+    {
+      "part": "cache hits",
+      "share": 87.5
+    },
+    {
+      "part": "re-encoded",
+      "share": 12.5
+    }
+  ],
+  "encoding": {
+    "label": "part",
+    "value": "share"
+  },
+  "options": {
+    "hole": 0.62
+  }
+}

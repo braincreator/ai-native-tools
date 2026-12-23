@@ -1,0 +1,15 @@
+{
+  "type": "bar",
+  "data": [
+    { "day": "Mon", "kind": "plans", "runs": 14 },
+    { "day": "Mon", "kind": "renders", "runs": 9 },
+    { "day": "Tue", "kind": "plans", "runs": 22 },
+    { "day": "Tue", "kind": "renders", "runs": 17 },
+    { "day": "Wed", "kind": "plans", "runs": 31 },
+    { "day": "Wed", "kind": "renders", "runs": 26 },
+    { "day": "Thu", "kind": "plans", "runs": 27 },
+    { "day": "Thu", "kind": "renders", "runs": 24 }
+  ],
+  "encoding": { "label": "day", "value": "runs", "series": "kind" },
+  "options": { "unit": " runs", "max": 40 }
+}

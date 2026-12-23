@@ -39,8 +39,9 @@ reel validate examples/reel/showcase.toml --json
 reel render examples/reel/showcase.toml --out showcase.mp4   # needs ffmpeg on the PATH
 ```
 
-Three smaller timelines beside it — `hello.toml`, `data-cards.toml`,
-`title-sequence.toml` — read as documentation by example, and a test in
+Four smaller timelines beside it — `hello.toml`, `data-cards.toml`,
+`title-sequence.toml`, and `terminal.toml`, the terminal-recordings-and-charts
+example — read as documentation by example, and a test in
 `crates/reel/tests/examples.rs` validates every timeline in the directory and
 renders one frame of each on every `cargo test`.
 
@@ -120,7 +121,7 @@ The example line is shortened with `...`; the real line carries the whole schema
 
 ## reel
 
-`reel` renders a video from a declarative timeline file. The file names scenes, rectangles, text, images and keyframes, and the `row` and `column` containers that place their children in a line; `reel` turns it into frames, one moment at a time. The same file always gives the same pixels: the engine loads no system state, only the fonts and images the file names. It is built for agents as well as people — one file in, one answer out, structured errors that name the line and say how to fix the problem — through the same `agent-contract` behavior as every other tool here.
+`reel` renders a video from a declarative timeline file. The file names scenes, rectangles, text, images, terminal windows playing recorded sessions, charts animated by `reveal` keyframes, and the `row` and `column` containers that place their children in a line; `reel` turns it into frames, one moment at a time. The same file always gives the same pixels: the engine loads no system state, only the fonts and images the file names. It is built for agents as well as people — one file in, one answer out, structured errors that name the line and say how to fix the problem — through the same `agent-contract` behavior as every other tool here.
 
 A timeline file, `crates/reel/tests/fixtures/timelines/basic.toml` — the logo image and the title inside a `row` container, and an image scene background on `outro`:
 
@@ -238,7 +239,46 @@ The `schema` line is shortened with `...`; the real line carries the whole JSON 
 
 The image layer draws a PNG or a JPEG: an item with `path` and one of `w` and `h` — the other follows the image's aspect ratio — and a `fit` of `stretch`, `contain` or `cover`; or a scene background with the same fit rules. A container places its children in a line (design 12.3): the `row` above puts the logo next to the title with a `gap`, without the file computing coordinates; a child names no position of its own, and content that does not fit the container's given size is a planning-time `INPUT_LAYOUT` error naming the scene, the container and the time. `contact-sheet` renders `n` frames per scene (1 to 12, the default 3), evenly spaced, into one grid labelled with each tile's scene id and time; with `--scale` a tile is the output size times the fraction.
 
-`render` turns the whole timeline into an H.264 MP4 (`reel render timeline.toml --out video.mp4`). It needs `ffmpeg` on the PATH — without one the command is `ENV_FFMPEG_MISSING` (exit 3) with the install command in the hint. The frames are rasterized in parallel across cores and streamed, raw pixels in order, through a pipe to one FFmpeg process per scene: H.264, yuv420p, faststart, and even dimensions required (`INPUT_OUTPUT` on an odd width or height). Every scene's segment is stored under a content-addressed key — a SHA-256 of everything that affects that scene's pixels: the `[output]`, `[vars]`, `[palette]` and `[animations]` tables, the scene's own entry, the bytes of every font and image it references, its frame range, and the encoder settings — under `<system temp>/reel-cache/segments/`, and the output is the stream copy of the segments in running order. An edit to one scene changes one key: only that scene is re-encoded, the rest is reused across renders, and the cache never evicts (a scheme tag in the key retires stale entries). The cache is an optimization that is allowed to fail: a segment that cannot be stored is skipped and the render is correct without it. The MCP server does not expose rendering in this stage — the `tools/list` token budget is tight; it is the first follow-up.
+Two layers feed a timeline from files beside it, the way an image is named and read:
+
+A **`terminal`** item plays a recorded session in a styled window — title bar, traffic-light dots, a cursor that blinks on a declared period — without screen recording and without a terminal emulator. `source` is either an [asciicast v2](https://docs.asciinema.org/manual/asciicast/v2/) `.cast` file (v3, with its relative intervals and `term.cols/rows` header, is refused with a hint naming the difference) or a [VHS](https://github.com/charmbracelet/vhs) `.tape` script, which reel executes against a line-based prompt model: `Type`, `Enter`, `Space`, `Backspace`, `Sleep`, `Ctrl+C`, `Ctrl+L`, `Hide`/`Show`, repeat counts, and the `Set` settings that shape the model (font size, window size, a JSON theme, typing speed, cursor blink). A tape that needs a real shell — `Output`, `Require`, `Wait`, `Source`, `Screenshot`, `Copy`, `Paste`, `Env`, `Set Shell`, or any cursor or modifier key — is refused with `INPUT_TERMINAL_UNSUPPORTED` naming the command and the tape line.
+
+```toml
+  [[scenes.items]]
+  type = "terminal"
+  source = "sessions/harness-session.cast"   # or "sessions/setup.tape"
+  x = 100
+  y = 150
+  w = "52%"
+  h = "72%"
+  title = "growo · harness"
+  font = "mono"
+  size = 24
+  line_height = 1.4       # a factor of the size
+  cursor_blink = 1.0      # seconds per blink; 0 holds the cursor on
+  start = 30.0            # seconds into the session at the scene's start
+  prompt = "$ "           # tape model only; empty hides it
+  radius = 16
+```
+
+A **`chart`** item draws bars (grouped or stacked), a line with an optional area, a donut, or a stat — one big number with its label and delta — from a small JSON spec beside the timeline. The spec takes `type`, `data` as row objects, `encoding.label` / `encoding.value` / `encoding.series` and `options.unit` from [ztd-charts'](https://github.com/Junhan2/ztd-charts) JSON spec, and adds `options.stack`, `options.area`, `options.decimals`, `options.max`, `options.hole`, `options.better` and `options.colors`. `reveal` is the chart's own animatable property: bars grow, the line draws, the donut sweeps, the stat counts up — at reveal 1 the screen carries the data, and the formatter shows the shortest text that reads back as each number, so nothing on screen is a rounded surprise.
+
+```toml
+  [[scenes.items]]
+  type = "chart"
+  source = "charts/sprint.json"
+  x = 360
+  y = 220
+  w = "60%"
+  h = "66%"
+  font = "sans"
+  size = 26
+  keys = [{ t = 0.0, reveal = 0.0 }, { t = 2.2, reveal = 1.0, ease = "out_cubic" }]
+```
+
+Both layers flow through every command: `validate` reports a bad cast header on its line in the cast, a refused tape command on its line in the tape, a series-less chart or a negative `hole` at the item; `frame`, `contact-sheet` and `render` draw them; `reel schema` carries them; the golden frames pin one terminal frame and one chart frame per platform, byte-identically. The MCP server gains no tool: the layers are timeline content, so `validate_timeline` and `render_frame` already load and report them, and the `tools/list` budget stays as it is.
+
+`render` turns the whole timeline into an H.264 MP4 (`reel render timeline.toml --out video.mp4`). It needs `ffmpeg` on the PATH — without one the command is `ENV_FFMPEG_MISSING` (exit 3) with the install command in the hint. The frames are rasterized in parallel across cores and streamed, raw pixels in order, through a pipe to one FFmpeg process per scene: H.264, yuv420p, faststart, and even dimensions required (`INPUT_OUTPUT` on an odd width or height). Every scene's segment is stored under a content-addressed key — a SHA-256 of everything that affects that scene's pixels: the `[output]`, `[vars]`, `[palette]` and `[animations]` tables, the scene's own entry, the bytes of every font, image, terminal session and chart spec it references, its frame range, and the encoder settings — under `<system temp>/reel-cache/segments/`, and the output is the stream copy of the segments in running order. An edit to one scene changes one key: only that scene is re-encoded, the rest is reused across renders, and the cache never evicts (a scheme tag in the key retires stale entries). The cache is an optimization that is allowed to fail: a segment that cannot be stored is skipped and the render is correct without it. The MCP server does not expose rendering in this stage — the `tools/list` token budget is tight; it is the first follow-up.
 
 Budgets, stated by the design before any measurement: a 30 s video renders in 10 s, and an incremental re-render after a one-scene edit costs proportional to that scene (parent design, section 9). No results file measures them yet — the enforcement comes with the committed benchmark, on a quiet machine, as the other budgets were.
 

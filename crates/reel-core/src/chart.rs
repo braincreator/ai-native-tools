@@ -604,7 +604,7 @@ pub fn layout_chart(
     let reveal = reveal.clamp(0.0, 1.0);
     let style = Style::from(style);
     match spec.kind {
-        ChartKind::Stat => stat(spec, reveal, w, h, style),
+        ChartKind::Stat => stat(spec, reveal, w, h, style, measure),
         ChartKind::Donut => donut(spec, reveal, w, h, style, measure),
         ChartKind::Bar { .. } | ChartKind::Line { .. } => axes(spec, reveal, w, h, style, measure),
     }
@@ -633,7 +633,14 @@ fn fit_text(
 
 /// The stat card: label above, the big number counting up, delta and note
 /// below. At reveal 1 the number is the data through the formatter.
-fn stat(spec: &ChartSpec, reveal: f64, w: f64, _h: f64, style: Style) -> ChartGeometry {
+fn stat(
+    spec: &ChartSpec,
+    reveal: f64,
+    w: f64,
+    _h: f64,
+    style: Style,
+    measure: &mut dyn FnMut(&str, f64) -> f64,
+) -> ChartGeometry {
     let mut geometry = ChartGeometry::empty();
     let value = spec
         .series
@@ -653,10 +660,14 @@ fn stat(spec: &ChartSpec, reveal: f64, w: f64, _h: f64, style: Style) -> ChartGe
         });
         y += style.line_height * 1.4;
     }
+    // The number, the delta and the note end at the box's right edge: the
+    // width is measured here, so the renderer draws left-aligned.
+    let number = format_with_unit(shown, spec.decimals, spec.unit.as_deref());
+    let number_x = (w - style.pad - measure(&number, big)).max(style.pad);
     geometry.labels.push(Label {
-        x: w - style.pad,
+        x: number_x,
         y,
-        text: format_with_unit(shown, spec.decimals, spec.unit.as_deref()),
+        text: number,
         color: style.ink,
         size: big,
     });
@@ -668,22 +679,26 @@ fn stat(spec: &ChartSpec, reveal: f64, w: f64, _h: f64, style: Style) -> ChartGe
             Better::Up => delta.trim_start().starts_with('+'),
             Better::Down => delta.trim_start().starts_with('-'),
         };
+        let size = style.font_size * 1.2;
+        let delta_x = (w - style.pad - measure(&delta, size)).max(style.pad);
         geometry.labels.push(Label {
-            x: w - style.pad,
+            x: delta_x,
             y,
             text: delta,
             color: if good { green } else { red },
-            size: style.font_size * 1.2,
+            size,
         });
         y += style.line_height * 1.6;
     }
     if let Some(note) = spec.stat.as_ref().and_then(|stat| stat.note.clone()) {
+        let size = style.font_size * 0.85;
+        let note_x = (w - style.pad - measure(&note, size)).max(style.pad);
         geometry.labels.push(Label {
-            x: w - style.pad,
+            x: note_x,
             y,
             text: note,
             color: style.ink,
-            size: style.font_size * 0.85,
+            size,
         });
     }
     geometry

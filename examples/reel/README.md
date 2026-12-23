@@ -1,14 +1,29 @@
 # reel examples
 
-Four timelines that double as documentation for [reel](../../README.md#reel):
-the first is the repository's showcase video; the other three are small files
+Five timelines that double as documentation for [reel](../../README.md#reel):
+the first is the repository's showcase video; the other four are small files
 that each demonstrate one slice of the format. Every number any timeline puts
 on screen is a number from the committed results files under
 [benches/results/](../../benches/results/), quoted exactly, with the
 measurement's conditions in the small print of the card that shows it. No
-timeline shows a comparison against a tool that was not measured.
+timeline shows a comparison against a tool that was not measured. The demo
+run counts in `terminal.toml`'s charts are the fictional session's own story,
+not measurements, and its one measured number — reel's first frame — carries
+the same source and conditions as the showcase's cards.
 
 ## The timelines
+
+### `terminal.toml` — terminal recordings and charts
+
+38 s at 1920x1080, 30 fps, five scenes: a title; the recorded session — a
+hand-written [asciicast v2](sessions/harness-session.cast) file played in a
+styled terminal window (`start = 30` cuts into the recording, the cast's own
+timestamps decide what is on screen); the [VHS tape](sessions/harness-setup.tape)
+the prompt model itself types (typing, sleeps, a hidden-then-shown block, an
+embedded output line); a grouped bar chart growing in on `reveal` keyframes;
+and a stat counting up to reel's committed first-frame number beside a donut
+of the session's cache split. The chart specs are small JSON files under
+[charts/](charts/), named by reference the way images and fonts are.
 
 ### `showcase.toml` — the showcase video
 
