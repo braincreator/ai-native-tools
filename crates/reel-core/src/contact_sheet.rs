@@ -94,6 +94,7 @@ pub fn render(
     timeline: &Timeline,
     per_scene: usize,
     scale: f64,
+    inputs: &crate::plan::Inputs,
     renderer: &mut Renderer,
 ) -> Result<Pixmap, LayoutError> {
     let tile_w = (f64::from(timeline.output.width) * scale).round() as u32;
@@ -109,15 +110,12 @@ pub fn render(
         255,
     ));
 
-    // The image sizes are fixed for the whole sheet, so one snapshot serves
-    // every tile, the way the frame command snapshots them once.
-    let sizes = CacheSizes::new(renderer.image_sizes());
     // The label's font: the first name of [fonts] in alphabetical order. A
     // timeline without fonts is refused before it renders.
     let label_font = renderer.font_names().into_iter().next();
 
     for (tile, time) in tile_times(timeline, per_scene).into_iter().enumerate() {
-        let Some(plan) = plan_with(timeline, time, scale, &sizes, renderer)? else {
+        let Some(plan) = plan_with(timeline, time, scale, inputs, renderer)? else {
             // Impossible: a tile's moment is the middle of a slice of a
             // scene, always inside the video. Reaching this would mean the
             // planner and the sheet disagree about that, so there is no
@@ -321,7 +319,14 @@ background = "#0000ff"
         // 6 tiles of 160x90: 2 columns, 3 rows, sheet 344 by 302. The pixel
         // between the two columns of the first row is a gap: #0f1116.
         let mut renderer = renderer();
-        let sheet = render(&timeline(), 3, 1.0, &mut renderer).unwrap();
+        let sheet = render(
+            &timeline(),
+            3,
+            1.0,
+            &crate::plan::Inputs::none(),
+            &mut renderer,
+        )
+        .unwrap();
         assert_eq!((sheet.width(), sheet.height()), (344, 302));
         assert_eq!(pixel(&sheet, 172, 40), (15, 17, 22, 255));
         assert_eq!(pixel(&sheet, 2, 2), (15, 17, 22, 255));
@@ -330,7 +335,14 @@ background = "#0000ff"
     #[test]
     fn the_tiles_are_drawn_at_their_grid_places() {
         let mut renderer = renderer();
-        let sheet = render(&timeline(), 3, 1.0, &mut renderer).unwrap();
+        let sheet = render(
+            &timeline(),
+            3,
+            1.0,
+            &crate::plan::Inputs::none(),
+            &mut renderer,
+        )
+        .unwrap();
         // The tiles run in order, three per scene: row 0 holds the first
         // scene's first two tiles (red), row 1 its last tile next to the
         // second scene's first (blue), row 2 the second scene's last two.
@@ -347,7 +359,14 @@ background = "#0000ff"
         // ink (#f0f0f5) leaves light pixels inside that rectangle, on the
         // artboard that keeps it readable on a bright tile.
         let mut renderer = renderer();
-        let sheet = render(&timeline(), 3, 1.0, &mut renderer).unwrap();
+        let sheet = render(
+            &timeline(),
+            3,
+            1.0,
+            &crate::plan::Inputs::none(),
+            &mut renderer,
+        )
+        .unwrap();
         let light = (8..180)
             .flat_map(|x| (8..48).map(move |y| (x, y)))
             .filter(|(x, y)| pixel(&sheet, *x, *y).0 > 200)
@@ -367,7 +386,14 @@ background = "#0000ff"
         let raw: RawTimeline = error::parse(&source).unwrap();
         let timeline = resolve(&raw, &source).unwrap();
         let mut renderer = renderer();
-        let sheet = render(&timeline, 1, 0.1, &mut renderer).unwrap();
+        let sheet = render(
+            &timeline,
+            1,
+            0.1,
+            &crate::plan::Inputs::none(),
+            &mut renderer,
+        )
+        .unwrap();
         let light = (8..180)
             .flat_map(|x| (8..48).map(move |y| (x, y)))
             .filter(|(x, y)| pixel(&sheet, *x, *y).0 > 200)
@@ -389,8 +415,22 @@ background = "#0000ff"
         let raw: RawTimeline = error::parse(&swapped).unwrap();
         let reordered = resolve(&raw, &swapped).unwrap();
         let mut renderer = renderer();
-        let a = render(&timeline, 1, 1.0, &mut renderer).unwrap();
-        let b = render(&reordered, 1, 1.0, &mut renderer).unwrap();
+        let a = render(
+            &timeline,
+            1,
+            1.0,
+            &crate::plan::Inputs::none(),
+            &mut renderer,
+        )
+        .unwrap();
+        let b = render(
+            &reordered,
+            1,
+            1.0,
+            &crate::plan::Inputs::none(),
+            &mut renderer,
+        )
+        .unwrap();
         assert_eq!(
             a.data(),
             b.data(),
@@ -403,7 +443,7 @@ background = "#0000ff"
             ("b".into(), SANS.to_vec()),
         ])
         .unwrap();
-        let c = render(&timeline, 1, 1.0, &mut other).unwrap();
+        let c = render(&timeline, 1, 1.0, &crate::plan::Inputs::none(), &mut other).unwrap();
         assert_ne!(
             a.data(),
             c.data(),
@@ -414,15 +454,36 @@ background = "#0000ff"
     #[test]
     fn two_sheets_of_one_timeline_are_identical() {
         let mut renderer = renderer();
-        let a = render(&timeline(), 2, 1.0, &mut renderer).unwrap();
-        let b = render(&timeline(), 2, 1.0, &mut renderer).unwrap();
+        let a = render(
+            &timeline(),
+            2,
+            1.0,
+            &crate::plan::Inputs::none(),
+            &mut renderer,
+        )
+        .unwrap();
+        let b = render(
+            &timeline(),
+            2,
+            1.0,
+            &crate::plan::Inputs::none(),
+            &mut renderer,
+        )
+        .unwrap();
         assert_eq!(a.data(), b.data());
     }
 
     #[test]
     fn a_scale_scales_the_tiles_and_the_labels() {
         let mut renderer = renderer();
-        let sheet = render(&timeline(), 3, 0.5, &mut renderer).unwrap();
+        let sheet = render(
+            &timeline(),
+            3,
+            0.5,
+            &crate::plan::Inputs::none(),
+            &mut renderer,
+        )
+        .unwrap();
         // Tiles of 80x45: 2 columns and 3 rows make 184 by 167. The fourth
         // tile, the second scene's first, sits at the second column of the
         // middle row.
@@ -441,7 +502,14 @@ background = "#0000ff"
         let raw: RawTimeline = error::parse(&source).unwrap();
         let timeline = resolve(&raw, &source).unwrap();
         let mut renderer = renderer();
-        let error = render(&timeline, 1, 1.0, &mut renderer).unwrap_err();
+        let error = render(
+            &timeline,
+            1,
+            1.0,
+            &crate::plan::Inputs::none(),
+            &mut renderer,
+        )
+        .unwrap_err();
         assert_eq!(error.scene, "outro");
         assert!(
             error.message.contains("scene \"outro\""),

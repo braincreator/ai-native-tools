@@ -17,8 +17,8 @@ use crate::ease::Ease;
 use crate::error::at;
 use crate::raw::{
     Align, CrossAlign, Fit, Output, Padding, RawAnimation, RawBackground, RawBackgroundImage,
-    RawColor, RawContainer, RawFill, RawImage, RawItem, RawKey, RawRect, RawStroke, RawText,
-    RawTimeline,
+    RawChart, RawColor, RawContainer, RawFill, RawImage, RawItem, RawKey, RawRect, RawStroke,
+    RawTerminal, RawText, RawTimeline,
 };
 use crate::track::{Key, Track, Unit};
 use crate::value::{Anchor, RawValue};
@@ -72,6 +72,8 @@ pub enum Item {
     Rect(Box<Rect>),
     Text(Box<Text>),
     Image(Box<Image>),
+    Terminal(Box<Terminal>),
+    Chart(Box<Chart>),
     Container(Box<Container>),
 }
 
@@ -168,6 +170,48 @@ pub struct Container {
     pub radius: Track,
     pub items: Vec<Item>,
     pub axis: Axis,
+}
+
+/// A terminal window: the source it plays (the file the binary reads), the
+/// window's look, and the session time the scene starts at. The content is
+/// not here — the planner asks the sources for the session by name.
+#[derive(Debug, Clone)]
+pub struct Terminal {
+    pub motion: Motion,
+    pub source: String,
+    pub title: Option<String>,
+    pub prompt: String,
+    pub font: String,
+    pub fallback: Vec<String>,
+    pub size: f64,
+    pub line_height: f64,
+    pub cursor_blink: f64,
+    pub background: Option<Color>,
+    pub foreground: Option<Color>,
+    pub chrome: Option<Color>,
+    pub radius: Track,
+    pub start: f64,
+    pub w: Track,
+    pub h: Track,
+}
+
+/// A chart: the spec file it draws from (the file the binary reads), the
+/// text it labels with, and the reveal track that animates it in. The data
+/// is not here — the planner asks the sources for the spec by name.
+#[derive(Debug, Clone)]
+pub struct Chart {
+    pub motion: Motion,
+    pub source: String,
+    pub font: String,
+    pub fallback: Vec<String>,
+    pub size: f64,
+    pub color: Option<Color>,
+    pub grid: Option<Color>,
+    /// The reveal fraction over time: 0 hides the chart, 1 shows the data
+    /// whole. The one property only a chart animates.
+    pub reveal: Track,
+    pub w: Track,
+    pub h: Track,
 }
 
 /// Substitutes variables, looks up palette names and fonts, and turns the
@@ -411,6 +455,14 @@ fn resolve_item(raw: &RawItem, ctx: &mut Ctx, place: Place, level: usize) -> Ite
         RawItem::Image(image) => {
             let offset = ctx.next_item_offset("image");
             Item::Image(Box::new(resolve_image(image, ctx, offset, place)))
+        }
+        RawItem::Terminal(terminal) => {
+            let offset = ctx.next_item_offset("terminal");
+            Item::Terminal(Box::new(resolve_terminal(terminal, ctx, offset, place)))
+        }
+        RawItem::Chart(chart) => {
+            let offset = ctx.next_item_offset("chart");
+            Item::Chart(Box::new(resolve_chart(chart, ctx, offset, place)))
         }
         RawItem::Row(container) => {
             let offset = ctx.next_item_offset("row");
@@ -756,6 +808,223 @@ fn resolve_image(raw: &RawImage, ctx: &mut Ctx, offset: usize, place: Place) -> 
     }
 }
 
+/// A terminal window with its session named, look resolved and tracks
+/// built. The session file itself is read by the binary; the model here
+/// carries the name the planner asks the sources for.
+fn resolve_terminal(raw: &RawTerminal, ctx: &mut Ctx, offset: usize, place: Place) -> Terminal {
+    let properties = terminal_properties(raw);
+    let allowed: Vec<&str> = properties.iter().map(|property| property.name).collect();
+    let entries = collect_keys(
+        raw.animate.as_deref(),
+        &raw.keys,
+        &allowed,
+        "terminal",
+        ctx,
+        offset,
+    );
+    let (x, y) = position_tracks(place, &properties, &entries, "terminal", ctx, offset);
+    let motion = Motion {
+        x,
+        y,
+        opacity: track_of(&properties, &entries, "opacity", ctx, offset),
+        scale: track_of(&properties, &entries, "scale", ctx, offset),
+        // A window does not turn: rotation is not one of its properties.
+        rotation: Track::constant(0.0),
+        anchor: raw.anchor.unwrap_or_default(),
+    };
+    let (source, unknown) = substitute(&raw.source, ctx.vars);
+    for name in &unknown {
+        ctx.push(
+            offset,
+            "INPUT_VAR_UNKNOWN",
+            format!("unknown variable \"{name}\""),
+            vars_hint(ctx.vars),
+        );
+    }
+    let title = raw.title.as_ref().map(|title| {
+        let (title, unknown) = substitute(title, ctx.vars);
+        for name in &unknown {
+            ctx.push(
+                offset,
+                "INPUT_VAR_UNKNOWN",
+                format!("unknown variable \"{name}\""),
+                vars_hint(ctx.vars),
+            );
+        }
+        title
+    });
+    let (prompt, unknown) = substitute(raw.prompt.as_deref().unwrap_or("$ "), ctx.vars);
+    for name in &unknown {
+        ctx.push(
+            offset,
+            "INPUT_VAR_UNKNOWN",
+            format!("unknown variable \"{name}\""),
+            vars_hint(ctx.vars),
+        );
+    }
+    let mut fallback = Vec::with_capacity(raw.fallback.len());
+    for name in &raw.fallback {
+        if ctx.fonts.contains_key(name.as_str()) {
+            fallback.push(name.clone());
+        } else {
+            ctx.push(
+                offset,
+                "INPUT_FONT_UNKNOWN",
+                format!("unknown font \"{name}\""),
+                fonts_hint(ctx.fonts),
+            );
+        }
+    }
+    if !ctx.fonts.contains_key(raw.font.as_str()) {
+        ctx.push(
+            offset,
+            "INPUT_FONT_UNKNOWN",
+            format!("unknown font \"{}\"", raw.font),
+            fonts_hint(ctx.fonts),
+        );
+    }
+    let size = raw.size.unwrap_or(20.0);
+    if !size.is_finite() {
+        ctx.push(
+            offset,
+            "INPUT_ITEM_GEOMETRY",
+            "property size is not a finite number",
+            FINITE_NUMBER_HINT,
+        );
+    }
+    if raw
+        .line_height
+        .is_some_and(|line_height| !line_height.is_finite())
+    {
+        ctx.push(
+            offset,
+            "INPUT_ITEM_GEOMETRY",
+            "property line_height is not a finite number",
+            FINITE_NUMBER_HINT,
+        );
+    }
+    let cursor_blink = raw.cursor_blink.unwrap_or(1.0);
+    if !cursor_blink.is_finite() || cursor_blink < 0.0 {
+        ctx.push(
+            offset,
+            "INPUT_ITEM_GEOMETRY",
+            format!("property cursor_blink is {cursor_blink}, but a blink period is zero or more seconds"),
+            "cursor_blink is a number of seconds; 0 holds the cursor always visible",
+        );
+    }
+    let start = raw.start.unwrap_or(0.0);
+    if !start.is_finite() || start < 0.0 {
+        ctx.push(
+            offset,
+            "INPUT_ITEM_GEOMETRY",
+            format!("property start is {start}, but it is a number of seconds from zero"),
+            "start is how many seconds into the session the scene begins at",
+        );
+    }
+    Terminal {
+        motion,
+        source,
+        title,
+        prompt,
+        font: raw.font.clone(),
+        fallback,
+        size,
+        line_height: raw.line_height.unwrap_or(1.35),
+        cursor_blink,
+        background: raw
+            .background
+            .as_ref()
+            .map(|color| color_of(color, ctx, offset)),
+        foreground: raw
+            .foreground
+            .as_ref()
+            .map(|color| color_of(color, ctx, offset)),
+        chrome: raw
+            .chrome
+            .as_ref()
+            .map(|color| color_of(color, ctx, offset)),
+        radius: track_of(&properties, &entries, "radius", ctx, offset),
+        start,
+        w: track_of(&properties, &entries, "w", ctx, offset),
+        h: track_of(&properties, &entries, "h", ctx, offset),
+    }
+}
+
+/// A chart with its spec named, text resolved and the reveal track built.
+fn resolve_chart(raw: &RawChart, ctx: &mut Ctx, offset: usize, place: Place) -> Chart {
+    let properties = chart_properties(raw);
+    let allowed: Vec<&str> = properties.iter().map(|property| property.name).collect();
+    let entries = collect_keys(
+        raw.animate.as_deref(),
+        &raw.keys,
+        &allowed,
+        "chart",
+        ctx,
+        offset,
+    );
+    let (x, y) = position_tracks(place, &properties, &entries, "chart", ctx, offset);
+    let motion = Motion {
+        x,
+        y,
+        opacity: track_of(&properties, &entries, "opacity", ctx, offset),
+        scale: track_of(&properties, &entries, "scale", ctx, offset),
+        // A chart does not turn: rotation is not one of its properties.
+        rotation: Track::constant(0.0),
+        anchor: raw.anchor.unwrap_or_default(),
+    };
+    let (source, unknown) = substitute(&raw.source, ctx.vars);
+    for name in &unknown {
+        ctx.push(
+            offset,
+            "INPUT_VAR_UNKNOWN",
+            format!("unknown variable \"{name}\""),
+            vars_hint(ctx.vars),
+        );
+    }
+    let mut fallback = Vec::with_capacity(raw.fallback.len());
+    for name in &raw.fallback {
+        if ctx.fonts.contains_key(name.as_str()) {
+            fallback.push(name.clone());
+        } else {
+            ctx.push(
+                offset,
+                "INPUT_FONT_UNKNOWN",
+                format!("unknown font \"{name}\""),
+                fonts_hint(ctx.fonts),
+            );
+        }
+    }
+    if !ctx.fonts.contains_key(raw.font.as_str()) {
+        ctx.push(
+            offset,
+            "INPUT_FONT_UNKNOWN",
+            format!("unknown font \"{}\"", raw.font),
+            fonts_hint(ctx.fonts),
+        );
+    }
+    let size = raw.size.unwrap_or(18.0);
+    if !size.is_finite() {
+        ctx.push(
+            offset,
+            "INPUT_ITEM_GEOMETRY",
+            "property size is not a finite number",
+            FINITE_NUMBER_HINT,
+        );
+    }
+    Chart {
+        motion,
+        source,
+        font: raw.font.clone(),
+        fallback,
+        size,
+        color: raw.color.as_ref().map(|color| color_of(color, ctx, offset)),
+        grid: raw.grid.as_ref().map(|color| color_of(color, ctx, offset)),
+        reveal: track_of(&properties, &entries, "reveal", ctx, offset),
+        w: track_of(&properties, &entries, "w", ctx, offset),
+        h: track_of(&properties, &entries, "h", ctx, offset),
+    }
+}
+
 /// The track of an optional property: `None` when the item neither names it
 /// nor animates it. An image without `w` draws from its aspect ratio, so
 /// unlike a rectangle's the width may be unset.
@@ -1064,6 +1333,90 @@ fn image_properties(raw: &RawImage) -> Vec<Property> {
     ]
 }
 
+/// The animatable properties of a terminal window: position, size, radius
+/// and the plain factors. No rotation: a window does not turn.
+fn terminal_properties(raw: &RawTerminal) -> Vec<Property> {
+    vec![
+        Property {
+            name: "x",
+            constant: raw.x,
+            default: RawValue::Pixels(0.0),
+        },
+        Property {
+            name: "y",
+            constant: raw.y,
+            default: RawValue::Pixels(0.0),
+        },
+        Property {
+            name: "w",
+            constant: Some(raw.w),
+            default: RawValue::Pixels(0.0),
+        },
+        Property {
+            name: "h",
+            constant: Some(raw.h),
+            default: RawValue::Pixels(0.0),
+        },
+        Property {
+            name: "radius",
+            constant: raw.radius,
+            default: RawValue::Pixels(0.0),
+        },
+        Property {
+            name: "opacity",
+            constant: raw.opacity,
+            default: RawValue::Pixels(1.0),
+        },
+        Property {
+            name: "scale",
+            constant: raw.scale,
+            default: RawValue::Pixels(1.0),
+        },
+    ]
+}
+
+/// The animatable properties of a chart: position, size, the plain factors,
+/// and `reveal` — the one property only a chart carries.
+fn chart_properties(raw: &RawChart) -> Vec<Property> {
+    vec![
+        Property {
+            name: "x",
+            constant: raw.x,
+            default: RawValue::Pixels(0.0),
+        },
+        Property {
+            name: "y",
+            constant: raw.y,
+            default: RawValue::Pixels(0.0),
+        },
+        Property {
+            name: "w",
+            constant: Some(raw.w),
+            default: RawValue::Pixels(0.0),
+        },
+        Property {
+            name: "h",
+            constant: Some(raw.h),
+            default: RawValue::Pixels(0.0),
+        },
+        Property {
+            name: "opacity",
+            constant: raw.opacity,
+            default: RawValue::Pixels(1.0),
+        },
+        Property {
+            name: "scale",
+            constant: raw.scale,
+            default: RawValue::Pixels(1.0),
+        },
+        Property {
+            name: "reveal",
+            constant: None,
+            default: RawValue::Pixels(1.0),
+        },
+    ]
+}
+
 /// One keyframe entry: at time `t` the property holds `value`, reached with
 /// `ease` from the previous key.
 #[derive(Clone)]
@@ -1231,7 +1584,7 @@ const PLAIN_NUMBER_HINT: &str =
 /// and scale are plain numbers, and a percent there would render as the raw
 /// number (fully opaque, or zoomed in fifty-fold).
 fn percent_allowed(name: &str) -> bool {
-    !matches!(name, "opacity" | "scale")
+    !matches!(name, "opacity" | "scale" | "reveal")
 }
 
 /// Builds the track from its entries, applying the keyframe rules: every

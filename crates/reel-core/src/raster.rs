@@ -15,7 +15,8 @@ use tiny_skia::{
 use layout_core::{TextSystem, laid_size};
 
 use crate::plan::{
-    ContainerOp, DrawOp, FramePlan, ImageOp, ImageSizes, RectOp, TextMeasurer, TextOp, TextSpec,
+    ChartOp, ContainerOp, DrawOp, FramePlan, ImageOp, ImageSizes, RectOp, TermSpan, TerminalOp,
+    TextMeasurer, TextOp, TextSpec,
 };
 use crate::raw::Fit;
 use crate::resolved::{Background, Fill};
@@ -214,7 +215,197 @@ impl Renderer {
             DrawOp::Rect(rect) => draw_rect(pixmap, rect),
             DrawOp::Text(text) => self.draw_text(pixmap, text),
             DrawOp::Image(image) => self.draw_image(pixmap, image),
+            DrawOp::Terminal(terminal) => self.draw_terminal(pixmap, terminal),
+            DrawOp::Chart(chart) => self.draw_chart(pixmap, chart),
             DrawOp::Container(container) => self.draw_container(pixmap, container),
+        }
+    }
+
+    /// One terminal window: the chrome, the dots, the title, the screen,
+    /// the visible lines, the cursor — everything at its final place, the
+    /// item's scale already applied by the planner. Everything shares the
+    /// window's opacity.
+    fn draw_terminal(&mut self, pixmap: &mut Pixmap, op: &TerminalOp) {
+        if op.opacity <= 0.0 {
+            return;
+        }
+        // The window: the chrome fills the whole box; the screen area sits
+        // inside it.
+        if let Some(path) = rect_path(
+            op.x as f32,
+            op.y as f32,
+            op.w as f32,
+            op.h as f32,
+            op.radius as f32,
+        ) {
+            fill_path(
+                pixmap,
+                &path,
+                Some(&Fill::Solid(op.chrome)),
+                op.opacity,
+                (op.x, op.y, op.w, op.h),
+                Transform::identity(),
+            );
+        }
+        let (sx, sy, sw, sh) = op.screen;
+        if let Some(path) = rect_path(sx as f32, sy as f32, sw as f32, sh as f32, 0.0) {
+            fill_path(
+                pixmap,
+                &path,
+                Some(&Fill::Solid(op.screen_bg)),
+                op.opacity,
+                (sx, sy, sw, sh),
+                Transform::identity(),
+            );
+        }
+        for (index, (cx, cy, r)) in op.dots.iter().enumerate() {
+            if let Some(path) = circle_path(*cx as f32, *cy as f32, *r as f32) {
+                let paint = Paint {
+                    anti_alias: true,
+                    shader: Shader::SolidColor(sk_color(
+                        op.dot_colors
+                            .get(index)
+                            .copied()
+                            .unwrap_or(op.dot_colors[0]),
+                        op.opacity,
+                    )),
+                    ..Paint::default()
+                };
+                pixmap.fill_path(
+                    &path,
+                    &paint,
+                    FillRule::Winding,
+                    Transform::identity(),
+                    None,
+                );
+            }
+        }
+        if let Some(title) = &op.title {
+            self.draw_text(pixmap, title);
+        }
+        for span in &op.spans {
+            let text = self.span_text(op, span);
+            self.draw_text(pixmap, &text);
+            if span.bold {
+                // Faux bold: the same glyphs again, one step right —
+                // deterministic, and visible on every face the timeline
+                // names.
+                let mut heavier = text.clone();
+                heavier.x += (span.size * 0.05).max(0.5);
+                self.draw_text(pixmap, &heavier);
+            }
+        }
+        if let Some((cx, cy, cw, ch)) = op.cursor
+            && let Some(path) = rect_path(cx as f32, cy as f32, cw as f32, ch as f32, 0.0)
+        {
+            fill_path(
+                pixmap,
+                &path,
+                Some(&Fill::Solid(op.cursor_color)),
+                op.opacity * 0.55,
+                (cx, cy, cw, ch),
+                Transform::identity(),
+            );
+        }
+    }
+
+    /// One span as the text op it draws as: the window's font, the span's
+    /// own size, the span's color or the window's default ink.
+    fn span_text(&self, op: &TerminalOp, span: &TermSpan) -> TextOp {
+        TextOp {
+            x: span.x,
+            y: span.y,
+            opacity: op.opacity,
+            scale: 1.0,
+            rotation: 0.0,
+            anchor: Anchor::TopLeft,
+            text: span.text.clone(),
+            font: op.font.clone(),
+            fallback: op.fallback.clone(),
+            size: span.size,
+            line_height: span.size * 1.2,
+            color: span.color.unwrap_or(op.screen_fg),
+            align: crate::raw::Align::Left,
+            wrap_width: None,
+            max_lines: None,
+        }
+    }
+
+    /// One chart: the grid, the areas, the bars, the ring, the lines and
+    /// the labels, in that order — everything under the item's opacity.
+    fn draw_chart(&mut self, pixmap: &mut Pixmap, op: &ChartOp) {
+        if op.opacity <= 0.0 {
+            return;
+        }
+        for (x1, y1, x2, y2, color, width) in &op.grid {
+            let mut builder = PathBuilder::new();
+            builder.move_to(*x1 as f32, *y1 as f32);
+            builder.line_to(*x2 as f32, *y2 as f32);
+            if let Some(path) = builder.finish() {
+                stroke_path(pixmap, &path, *color, *width, op.opacity, LineCap::Butt);
+            }
+        }
+        for (points, color) in &op.areas {
+            let mut builder = PathBuilder::new();
+            let mut first = true;
+            for (x, y) in points {
+                if first {
+                    builder.move_to(*x as f32, *y as f32);
+                    first = false;
+                } else {
+                    builder.line_to(*x as f32, *y as f32);
+                }
+            }
+            if let Some(path) = builder.finish() {
+                fill_path(
+                    pixmap,
+                    &path,
+                    Some(&Fill::Solid(*color)),
+                    op.opacity,
+                    (op.x, op.y, op.w, op.h),
+                    Transform::identity(),
+                );
+            }
+        }
+        for bar in &op.bars {
+            draw_rect(pixmap, bar);
+        }
+        for (cx, cy, r, hole_r, start, sweep, color) in &op.arcs {
+            if let Some(path) = arc_path(
+                *cx as f32,
+                *cy as f32,
+                *r as f32,
+                *hole_r as f32,
+                *start as f32,
+                *sweep as f32,
+            ) {
+                fill_path(
+                    pixmap,
+                    &path,
+                    Some(&Fill::Solid(*color)),
+                    op.opacity,
+                    (op.x, op.y, op.w, op.h),
+                    Transform::identity(),
+                );
+            }
+        }
+        for (points, color, width) in &op.polys {
+            let mut builder = PathBuilder::new();
+            let mut first = true;
+            for (x, y) in points {
+                if first {
+                    builder.move_to(*x as f32, *y as f32);
+                    first = false;
+                } else {
+                    builder.line_to(*x as f32, *y as f32);
+                }
+            }
+            if let Some(path) = builder.finish() {
+                stroke_path(pixmap, &path, *color, *width, op.opacity, LineCap::Round);
+            }
+        }
+        for label in &op.labels {
+            self.draw_text(pixmap, label);
         }
     }
 }
@@ -675,6 +866,103 @@ fn rect_path(x: f32, y: f32, w: f32, h: f32, radius: f32) -> Option<Path> {
         builder.close();
     }
     builder.finish()
+}
+
+/// A circle as a path: four cubic curves, the bulge `KAPPA` gives.
+fn circle_path(cx: f32, cy: f32, r: f32) -> Option<Path> {
+    if r <= 0.0 {
+        return None;
+    }
+    let k = KAPPA * r;
+    let mut builder = PathBuilder::new();
+    builder.move_to(cx + r, cy);
+    builder.cubic_to(cx + r, cy + k, cx + k, cy + r, cx, cy + r);
+    builder.cubic_to(cx - k, cy + r, cx - r, cy + k, cx - r, cy);
+    builder.cubic_to(cx - r, cy - k, cx - k, cy - r, cx, cy - r);
+    builder.cubic_to(cx + k, cy - r, cx + r, cy - k, cx + r, cy);
+    builder.close();
+    builder.finish()
+}
+
+/// One arc of a circle, from `from` to `to` in radians, as cubic curves —
+/// at most quarter turns each, with the handle length `4/3 · tan(θ/4) · r`
+/// the cubic approximation uses. A negative sweep runs the other way.
+fn push_arc(builder: &mut PathBuilder, cx: f32, cy: f32, r: f32, from: f32, to: f32) {
+    let total = to - from;
+    if total == 0.0 || r <= 0.0 {
+        return;
+    }
+    let steps = ((total.abs() / (std::f32::consts::FRAC_PI_2)).ceil() as usize).max(1);
+    let point = |angle: f32| -> (f32, f32) { (cx + r * angle.cos(), cy + r * angle.sin()) };
+    let tangent = |angle: f32| -> (f32, f32) { (-angle.sin(), angle.cos()) };
+    for step in 0..steps {
+        let a0 = from + total * step as f32 / steps as f32;
+        let a1 = from + total * (step + 1) as f32 / steps as f32;
+        let handle = (4.0 / 3.0) * r * ((a1 - a0) / 4.0).tan();
+        let (x0, y0) = point(a0);
+        let (x1, y1) = point(a1);
+        let (tx0, ty0) = tangent(a0);
+        let (tx1, ty1) = tangent(a1);
+        builder.cubic_to(
+            x0 + handle * tx0,
+            y0 + handle * ty0,
+            x1 - handle * tx1,
+            y1 - handle * ty1,
+            x1,
+            y1,
+        );
+    }
+}
+
+/// A donut's sector: out along the outer arc from `start` by `sweep`, in
+/// through the hole, and back — one closed path the fill covers once.
+fn arc_path(cx: f32, cy: f32, r: f32, hole_r: f32, start: f32, sweep: f32) -> Option<Path> {
+    if r <= 0.0 || sweep <= 0.0 {
+        return None;
+    }
+    let mut builder = PathBuilder::new();
+    let point = |angle: f32, radius: f32| -> (f32, f32) {
+        (cx + radius * angle.cos(), cy + radius * angle.sin())
+    };
+    let (sx, sy) = point(start, r);
+    builder.move_to(sx, sy);
+    push_arc(&mut builder, cx, cy, r, start, start + sweep);
+    let hole = hole_r.clamp(0.0, r);
+    if hole > 0.0 {
+        let (ix, iy) = point(start + sweep, hole);
+        builder.line_to(ix, iy);
+        push_arc(&mut builder, cx, cy, hole, start + sweep, start);
+        builder.close();
+    } else {
+        builder.line_to(cx, cy);
+        builder.close();
+    }
+    builder.finish()
+}
+
+/// One straight or poly stroke: the paint the grid lines and the chart
+/// lines draw with, in their color under the opacity.
+fn stroke_path(
+    pixmap: &mut Pixmap,
+    path: &Path,
+    color: Color,
+    width: f64,
+    opacity: f64,
+    cap: LineCap,
+) {
+    let paint = Paint {
+        anti_alias: true,
+        shader: Shader::SolidColor(sk_color(color, opacity)),
+        ..Paint::default()
+    };
+    let stroke = Stroke {
+        width: (width as f32).max(0.5),
+        miter_limit: 4.0,
+        line_cap: cap,
+        line_join: LineJoin::Round,
+        ..Stroke::default()
+    };
+    pixmap.stroke_path(path, &paint, &stroke, Transform::identity(), None);
 }
 
 /// One glyph image blended onto the buffer, source over, in the text's own

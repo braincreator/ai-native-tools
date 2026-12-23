@@ -10,7 +10,9 @@
 use agent_contract::{ContractError, ErrorList};
 
 use crate::raw::Output;
-use crate::resolved::{Container, Image, Item, Motion, Rect, Scene, Stroke, Text, Timeline};
+use crate::resolved::{
+    Chart, Container, Image, Item, Motion, Rect, Scene, Stroke, Terminal, Text, Timeline,
+};
 use crate::track::Track;
 
 /// The largest width or height a video may have, in pixels.
@@ -27,6 +29,9 @@ const IMAGE_HINT: &str =
     "give an image w or h; the missing dimension follows from the image's aspect ratio";
 const CONTAINER_HINT: &str =
     "gap and padding are zero or more; w, h and radius, when set, are zero or more";
+const TERMINAL_HINT: &str =
+    "size and line_height are greater than zero; cursor_blink and start are zero or more seconds";
+const CHART_HINT: &str = "size is greater than zero; reveal is a fraction from 0 to 1";
 const FINITE_HINT: &str = "use a finite number";
 
 /// Applies every rule to the whole timeline, collecting all problems into
@@ -66,6 +71,8 @@ fn check_item(scene: &Scene, item: &Item, index: &mut usize, errors: &mut ErrorL
         Item::Rect(rect) => check_rect(scene, mine, rect, errors),
         Item::Text(text) => check_text(scene, mine, text, errors),
         Item::Image(image) => check_image(scene, mine, image, errors),
+        Item::Terminal(terminal) => check_terminal(scene, mine, terminal, errors),
+        Item::Chart(chart) => check_chart(scene, mine, chart, errors),
         Item::Container(container) => check_container(scene, mine, container, index, errors),
     }
 }
@@ -283,6 +290,123 @@ fn check_image(scene: &Scene, index: usize, image: &Image, errors: &mut ErrorLis
         let Some(track) = track else { continue };
         for key in &track.keys {
             check_size_key(&prefix, name, key, IMAGE_HINT, errors);
+        }
+    }
+}
+
+/// Checks a terminal window: its font size and line height are greater
+/// than zero, the blink period and the session start are zero or more, and
+/// every size it names is zero or more at every keyframe. The session file
+/// itself is checked by the binary, which reads it.
+fn check_terminal(scene: &Scene, index: usize, terminal: &Terminal, errors: &mut ErrorList) {
+    let prefix = item_prefix(scene, index, "terminal");
+    check_motion(&terminal.motion, &prefix, errors);
+    if !terminal.size.is_finite() {
+        errors.push(ContractError::new(
+            "INPUT_ITEM_GEOMETRY",
+            format!("{prefix}property size is not a finite number"),
+            FINITE_HINT,
+        ));
+    } else if terminal.size <= 0.0 {
+        errors.push(ContractError::new(
+            "INPUT_ITEM_GEOMETRY",
+            format!(
+                "{prefix}property size is {}, but it must be greater than zero",
+                terminal.size
+            ),
+            TERMINAL_HINT,
+        ));
+    } else if !terminal.line_height.is_finite() {
+        errors.push(ContractError::new(
+            "INPUT_ITEM_GEOMETRY",
+            format!("{prefix}property line_height is not a finite number"),
+            FINITE_HINT,
+        ));
+    } else if terminal.line_height <= 0.0 {
+        errors.push(ContractError::new(
+            "INPUT_ITEM_GEOMETRY",
+            format!(
+                "{prefix}property line_height is {}, but it must be greater than zero",
+                terminal.line_height
+            ),
+            TERMINAL_HINT,
+        ));
+    }
+    if !terminal.cursor_blink.is_finite() || terminal.cursor_blink < 0.0 {
+        errors.push(ContractError::new(
+            "INPUT_ITEM_GEOMETRY",
+            format!(
+                "{prefix}property cursor_blink is {}, but it is a period of zero or more seconds",
+                terminal.cursor_blink
+            ),
+            TERMINAL_HINT,
+        ));
+    }
+    if !terminal.start.is_finite() || terminal.start < 0.0 {
+        errors.push(ContractError::new(
+            "INPUT_ITEM_GEOMETRY",
+            format!(
+                "{prefix}property start is {}, but it is a number of seconds from zero",
+                terminal.start
+            ),
+            TERMINAL_HINT,
+        ));
+    }
+    for (name, track) in [
+        ("w", &terminal.w),
+        ("h", &terminal.h),
+        ("radius", &terminal.radius),
+    ] {
+        for key in &track.keys {
+            check_size_key(&prefix, name, key, TERMINAL_HINT, errors);
+        }
+    }
+}
+
+/// Checks a chart: its label size is greater than zero, every reveal
+/// keyframe is a fraction from 0 to 1, and every size it names is zero or
+/// more at every keyframe. The spec file itself is checked by the binary,
+/// which reads it.
+fn check_chart(scene: &Scene, index: usize, chart: &Chart, errors: &mut ErrorList) {
+    let prefix = item_prefix(scene, index, "chart");
+    check_motion(&chart.motion, &prefix, errors);
+    if !chart.size.is_finite() {
+        errors.push(ContractError::new(
+            "INPUT_ITEM_GEOMETRY",
+            format!("{prefix}property size is not a finite number"),
+            FINITE_HINT,
+        ));
+    } else if chart.size <= 0.0 {
+        errors.push(ContractError::new(
+            "INPUT_ITEM_GEOMETRY",
+            format!(
+                "{prefix}property size is {}, but it must be greater than zero",
+                chart.size
+            ),
+            CHART_HINT,
+        ));
+    }
+    for key in &chart.reveal.keys {
+        if !key.value.is_finite() {
+            errors.push(ContractError::new(
+                "INPUT_ITEM_GEOMETRY",
+                format!("{prefix}property reveal is not a finite number"),
+                FINITE_HINT,
+            ));
+        } else if !(0.0..=1.0).contains(&key.value) {
+            errors.push(ContractError::new(
+                "INPUT_ITEM_GEOMETRY",
+                format!(
+                    "{prefix}property reveal is {}, but it is a fraction from 0 to 1",
+                    key.value
+                ),
+                CHART_HINT,
+            ));
+        }
+    }
+    for (name, track) in [("w", &chart.w), ("h", &chart.h)] {
+        for key in &track.keys {
+            check_size_key(&prefix, name, key, CHART_HINT, errors);
         }
     }
 }

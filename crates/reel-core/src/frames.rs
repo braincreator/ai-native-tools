@@ -5,7 +5,7 @@
 //! pure: the adapter rasterizes the slots — sequentially or across threads —
 //! and feeds the pixels to its encoder, in order. No input or output here.
 
-use crate::plan::{ImageSizes, LayoutError, plan_with};
+use crate::plan::{Inputs, LayoutError, plan_with};
 use crate::raster::Renderer;
 use crate::resolved::Timeline;
 use tiny_skia::Pixmap;
@@ -109,10 +109,10 @@ pub fn render_at(
     timeline: &Timeline,
     time: f64,
     scale: f64,
-    images: &dyn ImageSizes,
+    inputs: &Inputs,
     renderer: &mut Renderer,
 ) -> Result<Pixmap, LayoutError> {
-    match plan_with(timeline, time, scale, images, renderer)? {
+    match plan_with(timeline, time, scale, inputs, renderer)? {
         Some(plan) => Ok(renderer.render(&plan)),
         None => panic!(
             "the frame at {time} is outside the video, which lasts {} s: \
@@ -127,7 +127,6 @@ mod tests {
     use super::*;
     use crate::color::Color;
     use crate::error;
-    use crate::plan::NoImages;
     use crate::raw::RawTimeline;
     use crate::resolved::{Timeline, resolve};
 
@@ -235,7 +234,7 @@ background = "#00ff00"
     fn render_at_draws_the_slot() {
         let timeline = resolved(TWO_SCENES);
         let mut renderer = Renderer::new(Vec::new()).expect("no fonts, no failures");
-        let pixmap = render_at(&timeline, 0.5, 1.0, &NoImages, &mut renderer).unwrap();
+        let pixmap = render_at(&timeline, 0.5, 1.0, &Inputs::none(), &mut renderer).unwrap();
         assert_eq!((pixmap.width(), pixmap.height()), (2, 2));
         // The first scene's background fills the frame.
         let pixel = pixmap.pixel(0, 0).unwrap();
@@ -245,7 +244,7 @@ background = "#00ff00"
             (255, 0, 0)
         );
         // The second scene's moment draws the second background.
-        let pixmap = render_at(&timeline, 4.0, 1.0, &NoImages, &mut renderer).unwrap();
+        let pixmap = render_at(&timeline, 4.0, 1.0, &Inputs::none(), &mut renderer).unwrap();
         let pixel = pixmap.pixel(1, 1).unwrap().demultiply();
         assert_eq!((pixel.red(), pixel.green(), pixel.blue()), (0, 255, 0));
     }
@@ -255,7 +254,7 @@ background = "#00ff00"
     fn render_at_refuses_a_time_no_slot_holds() {
         let timeline = resolved(TWO_SCENES);
         let mut renderer = Renderer::new(Vec::new()).expect("no fonts, no failures");
-        let _ = render_at(&timeline, 99.0, 1.0, &NoImages, &mut renderer);
+        let _ = render_at(&timeline, 99.0, 1.0, &Inputs::none(), &mut renderer);
     }
 
     /// The adapter moves renderers across threads, one per render thread:

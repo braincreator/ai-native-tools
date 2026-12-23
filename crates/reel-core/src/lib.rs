@@ -31,24 +31,35 @@ pub mod terminal;
 pub mod track;
 pub mod validate;
 
+pub use chart::{
+    Arc as ChartArc, Bar as ChartBar, Better, ChartError, ChartGeometry, ChartKind, ChartSpec,
+    ChartStyle, GridLine, Label as ChartLabel, Poly, Series, Stat, axis_max, default_colors,
+    format_number, format_with_unit, layout_chart, parse as parse_chart,
+};
 pub use color::{Color, Direction, Gradient};
 pub use contact_sheet::{CacheSizes, grid, render, tile_times};
 pub use ease::Ease;
 pub use encode::{png, rgb24};
 pub use frames::{FrameSlot, Frames, render_at, scene_index_at};
 pub use plan::{
-    ContainerOp, DrawOp, FramePlan, ImageOp, ImageSizes, LayoutError, NoImages, RectOp,
-    TextMeasurer, TextOp, plan, plan_with,
+    AreaPoly, ChartOp, ChartSources, ContainerOp, DrawOp, FramePlan, GridStroke, ImageOp,
+    ImageSizes, Inputs, LayoutError, LinePoly, NoCharts, NoImages, NoTerminals, RectOp, Sector,
+    TermSpan, TerminalOp, TerminalSources, TextMeasurer, TextOp, plan, plan_with,
 };
 pub use raster::{Renderer, image_size};
-pub use raw::RawTimeline;
+pub use raw::{RawChart, RawTerminal, RawTimeline};
 pub use resolved::{
-    Axis, Background, Container, Fill, Item, Motion, Rect, Scene, Stroke, Text, Timeline,
+    Axis, Background, Chart, Container, Fill, Item, Motion, Rect, Scene, Stroke, Terminal, Text,
+    Timeline,
 };
 pub use schema::{
     ContactSheetResult, FrameResult, RenderResult, SceneInfo, ValidateResult,
     contact_sheet_result_schema, frame_result_schema, render_result_schema, timeline_schema,
     validate_result_schema,
+};
+pub use terminal::{
+    Screen, SourceError, TermEvent, TermLine, TerminalSession, parse_cast, parse_tape,
+    xterm_palette,
 };
 // The pixmap type the render and encode stages pass around, nameable by the
 // adapters without a tiny-skia dependency of their own.

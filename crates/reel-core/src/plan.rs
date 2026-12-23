@@ -10,10 +10,14 @@
 //! draws. An item's own animated `scale` is passed through, not applied:
 //! the raster applies it when it draws, so it never changes a layout size.
 
+use crate::chart::{ChartSpec, ChartStyle, layout_chart};
 use crate::color::Color;
 use crate::layout::{self, Size};
 use crate::raw::{Align, Fit};
-use crate::resolved::{Background, Container, Fill, Image, Item, Rect, Stroke, Text, Timeline};
+use crate::resolved::{
+    Background, Chart, Container, Fill, Image, Item, Rect, Stroke, Terminal, Text, Timeline,
+};
+use crate::terminal::TerminalSession;
 use crate::track::{Track, Unit};
 use crate::value::Anchor;
 
@@ -37,6 +41,62 @@ pub struct NoImages;
 impl ImageSizes for NoImages {
     fn size(&self, _source: &str) -> Option<(u32, u32)> {
         None
+    }
+}
+
+/// The terminal sessions a plan draws, answered by source name. A tape
+/// compiles per prompt, so the question carries the prompt too; a cast's
+/// answer ignores it. `None` plans an empty window, the way an unknown
+/// image plans an empty box — the binary loads every session before it
+/// plans, so only a library user planning without the sources sees one.
+pub trait TerminalSources {
+    fn session(&self, source: &str, prompt: &str) -> Option<&TerminalSession>;
+}
+
+/// Answers no session: every terminal plans an empty window.
+pub struct NoTerminals;
+
+impl TerminalSources for NoTerminals {
+    fn session(&self, _source: &str, _prompt: &str) -> Option<&TerminalSession> {
+        None
+    }
+}
+
+/// The chart specs a plan draws, answered by source name. `None` plans an
+/// empty chart, for the same reason.
+pub trait ChartSources {
+    fn chart(&self, source: &str) -> Option<&ChartSpec>;
+}
+
+/// Answers no spec: every chart plans empty.
+pub struct NoCharts;
+
+impl ChartSources for NoCharts {
+    fn chart(&self, _source: &str) -> Option<&ChartSpec> {
+        None
+    }
+}
+
+/// Everything a planning pass consults besides the timeline: the pixel
+/// size of each image, the terminal sessions, and the chart specs. The
+/// adapters build one per command; [`NoImages`], [`NoTerminals`] and
+/// [`NoCharts`] fill in what a caller has none of.
+pub struct Inputs<'a> {
+    pub images: &'a dyn ImageSizes,
+    pub terminals: &'a dyn TerminalSources,
+    pub charts: &'a dyn ChartSources,
+}
+
+impl Inputs<'_> {
+    /// Inputs that answer nothing: exact for a timeline without images,
+    /// terminals or charts, and the answer a library user gets until the
+    /// sources are handed over.
+    pub fn none() -> Inputs<'static> {
+        Inputs {
+            images: &NoImages,
+            terminals: &NoTerminals,
+            charts: &NoCharts,
+        }
     }
 }
 
@@ -69,14 +129,101 @@ pub struct FramePlan {
     pub ops: Vec<DrawOp>,
 }
 
-/// One draw operation: a rectangle, a piece of text, an image or a
-/// container, later on top.
+/// One draw operation: a rectangle, a piece of text, an image, a terminal
+/// window, a chart, or a container, later on top. The window and the chart
+/// carry their whole geometry, which makes them the largest variants by
+/// far; they stay unboxed because every frame passes them by reference.
 #[derive(Debug, Clone)]
+#[allow(clippy::large_enum_variant)]
 pub enum DrawOp {
     Rect(RectOp),
     Text(TextOp),
     Image(ImageOp),
+    Terminal(TerminalOp),
+    Chart(ChartOp),
     Container(ContainerOp),
+}
+
+/// One run of terminal text at its final place, with the style the session
+/// gave it. `None` color is the window's default ink.
+#[derive(Debug, Clone)]
+pub struct TermSpan {
+    pub x: f64,
+    pub y: f64,
+    pub text: String,
+    pub color: Option<Color>,
+    pub bold: bool,
+    /// The font size in pixels, already scaled.
+    pub size: f64,
+}
+
+/// A terminal window with everything it draws at its final place: the
+/// chrome, the traffic-light dots, the optional title, the screen's
+/// visible lines, and the cursor (when it sits inside the window and its
+/// blink has it on). The item's own `scale` is already applied — a
+/// terminal scales whole, content included, so the window never separates
+/// from its text.
+#[derive(Debug, Clone)]
+pub struct TerminalOp {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub radius: f64,
+    pub opacity: f64,
+    pub chrome: Color,
+    pub screen_bg: Color,
+    /// The ink the session's `None`-colored spans draw in.
+    pub screen_fg: Color,
+    pub dot_colors: [Color; 3],
+    /// The dots' centers and radius.
+    pub dots: [(f64, f64, f64); 3],
+    /// The title bar's height.
+    pub chrome_h: f64,
+    /// The screen area: its top-left and size, inside the window.
+    pub screen: (f64, f64, f64, f64),
+    pub title: Option<TextOp>,
+    pub font: String,
+    pub fallback: Vec<String>,
+    pub line_height: f64,
+    pub spans: Vec<TermSpan>,
+    /// The cursor's rectangle, when the model's cursor sits inside the
+    /// window and its blink has it on.
+    pub cursor: Option<(f64, f64, f64, f64)>,
+    pub cursor_color: Color,
+}
+
+/// One filled polygon and its color: the area under a chart line.
+pub type AreaPoly = (Vec<(f64, f64)>, Color);
+
+/// One stroked polyline: its points, color and width.
+pub type LinePoly = (Vec<(f64, f64)>, Color, f64);
+
+/// One grid line: its two ends, color and width.
+pub type GridStroke = (f64, f64, f64, f64, Color, f64);
+
+/// One ring sector: center, outer radius, hole radius, start, sweep, color.
+pub type Sector = (f64, f64, f64, f64, f64, f64, Color);
+
+/// A chart with its geometry at its reveal fraction, offset into the frame
+/// and scaled by the item. The labels are full text ops, the shapes are in
+/// final pixels.
+#[derive(Debug, Clone)]
+pub struct ChartOp {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub opacity: f64,
+    pub bars: Vec<RectOp>,
+    /// Filled polygons under the lines, in their series' colors.
+    pub areas: Vec<AreaPoly>,
+    /// Stroked polylines with their widths.
+    pub polys: Vec<LinePoly>,
+    /// Ring sectors: center, radii, start and sweep in radians, color.
+    pub arcs: Vec<Sector>,
+    pub grid: Vec<GridStroke>,
+    pub labels: Vec<TextOp>,
 }
 
 /// A rectangle with its final geometry, paint and transform.
@@ -133,6 +280,95 @@ impl TextOp {
             max_lines: self.max_lines,
         }
     }
+}
+
+impl TerminalOp {
+    /// The anchor offset of the op's own top-left: zero, because a
+    /// terminal's `x` and `y` already place its final top-left corner.
+    pub(crate) fn anchor_factors(&self) -> (f64, f64) {
+        (0.0, 0.0)
+    }
+
+    /// Moves the whole window and everything inside it.
+    pub(crate) fn shift(&mut self, dx: f64, dy: f64) {
+        self.x += dx;
+        self.y += dy;
+        let (sx, sy, sw, sh) = self.screen;
+        self.screen = (sx + dx, sy + dy, sw, sh);
+        for (cx, cy, r) in &mut self.dots {
+            *cx += dx;
+            *cy += dy;
+            let _ = r;
+        }
+        for span in &mut self.spans {
+            span.x += dx;
+            span.y += dy;
+        }
+        if let Some(title) = &mut self.title {
+            title.x += dx;
+            title.y += dy;
+        }
+        if let Some((cx, cy, cw, ch)) = &mut self.cursor {
+            *cx += dx;
+            *cy += dy;
+            let _ = (cw, ch);
+        }
+    }
+}
+
+impl ChartOp {
+    /// The anchor offset of the op's own top-left: zero, because a chart's
+    /// `x` and `y` already place its final top-left corner.
+    pub(crate) fn anchor_factors(&self) -> (f64, f64) {
+        (0.0, 0.0)
+    }
+
+    /// Moves the whole chart and everything inside it.
+    pub(crate) fn shift(&mut self, dx: f64, dy: f64) {
+        self.x += dx;
+        self.y += dy;
+        for bar in &mut self.bars {
+            bar.x += dx;
+            bar.y += dy;
+        }
+        for (points, _) in &mut self.areas {
+            for point in points {
+                point.0 += dx;
+                point.1 += dy;
+            }
+        }
+        for (points, _, _) in &mut self.polys {
+            for point in points {
+                point.0 += dx;
+                point.1 += dy;
+            }
+        }
+        for arc in &mut self.arcs {
+            arc.0 += dx;
+            arc.1 += dy;
+        }
+        for line in &mut self.grid {
+            line.0 += dx;
+            line.1 += dy;
+            line.2 += dx;
+            line.3 += dy;
+        }
+        for label in &mut self.labels {
+            label.x += dx;
+            label.y += dy;
+        }
+    }
+}
+
+/// Lifts a color toward white by `fraction` of the distance — the title
+/// bar a window draws when the file names no chrome color.
+fn lift(color: Color, fraction: f64) -> Color {
+    let channel = |value: u8| -> u8 {
+        (f64::from(value) + (255.0 - f64::from(value)) * fraction)
+            .round()
+            .clamp(0.0, 255.0) as u8
+    };
+    Color::opaque(channel(color.r), channel(color.g), channel(color.b))
 }
 
 /// A container with its solved size, its background, and its children as
@@ -205,7 +441,7 @@ pub fn plan(timeline: &Timeline, time: f64, scale: f64) -> Option<FramePlan> {
     }) {
         panic!("plan() cannot lay out a container: call plan_with, which reports the layout error");
     }
-    plan_with(timeline, time, scale, &NoImages, &mut ZeroMeasure)
+    plan_with(timeline, time, scale, &Inputs::none(), &mut ZeroMeasure)
         .expect("a timeline without containers cannot fail to lay out")
 }
 
@@ -219,7 +455,7 @@ pub fn plan_with(
     timeline: &Timeline,
     time: f64,
     scale: f64,
-    images: &dyn ImageSizes,
+    inputs: &Inputs,
     measurer: &mut dyn TextMeasurer,
 ) -> Result<Option<FramePlan>, LayoutError> {
     if !(0.0..timeline.duration()).contains(&time) {
@@ -241,7 +477,7 @@ pub fn plan_with(
         width,
         height,
         scale,
-        images,
+        inputs,
         measurer,
         scene: &scene.id,
         time,
@@ -280,7 +516,7 @@ struct Planning<'a> {
     height: f64,
     /// The frame scale, multiplying every pixel value.
     scale: f64,
-    images: &'a dyn ImageSizes,
+    inputs: &'a Inputs<'a>,
     measurer: &'a mut dyn TextMeasurer,
     /// The scene's id, which a layout error names.
     scene: &'a str,
@@ -305,6 +541,14 @@ impl Planning<'_> {
             Item::Image(image) => {
                 self.index += 1;
                 Ok(DrawOp::Image(self.image(image)))
+            }
+            Item::Terminal(terminal) => {
+                self.index += 1;
+                Ok(DrawOp::Terminal(self.terminal(terminal)))
+            }
+            Item::Chart(chart) => {
+                self.index += 1;
+                Ok(DrawOp::Chart(self.chart(chart)))
             }
             Item::Container(container) => {
                 let layout = self.layout_container(container)?;
@@ -366,7 +610,7 @@ impl Planning<'_> {
     fn image(&self, image: &Image) -> ImageOp {
         // The size the file gives holds; the other follows the image's own
         // aspect. An image of unknown size plans an empty box either way.
-        let (w, h) = match self.images.size(&image.path) {
+        let (w, h) = match self.inputs.images.size(&image.path) {
             None => (0.0, 0.0),
             Some((source_w, source_h)) if source_w > 0 && source_h > 0 => {
                 let given_w = image
@@ -397,6 +641,365 @@ impl Planning<'_> {
             anchor: image.motion.anchor,
             source: image.path.clone(),
             fit: image.fit,
+        }
+    }
+
+    /// A terminal window: the session's screen at the moment, laid out in
+    /// the item's box, the chrome around it, and the cursor if its blink
+    /// has it on. The item's own `scale` applies to the whole window,
+    /// content included, so the box and its text never separate. A session
+    /// the sources do not carry plans an empty window — the binary loads
+    /// every session before it plans, so only a library user sees one.
+    fn terminal(&mut self, terminal: &Terminal) -> TerminalOp {
+        let item_scale = terminal.motion.scale.at(self.t);
+        let opacity = terminal.motion.opacity.at(self.t);
+        let box_w = pixels(&terminal.w, self.t, self.width) * self.scale;
+        let box_h = pixels(&terminal.h, self.t, self.height) * self.scale;
+        let x = pixels(&terminal.motion.x, self.t, self.width) * self.scale;
+        let y = pixels(&terminal.motion.y, self.t, self.height) * self.scale;
+        let (ax, ay) = terminal.motion.anchor.factors();
+        // The anchor point stays; the box grows around it by the item's
+        // scale. `left`/`top` are the box's final top-left, and every other
+        // coordinate below is final too.
+        let left = x - box_w * item_scale * ax;
+        let top = y - box_h * item_scale * ay;
+        let final_w = box_w * item_scale;
+        let final_h = box_h * item_scale;
+        let radius = pixels(&terminal.radius, self.t, self.width) * self.scale * item_scale;
+        let size = terminal.size * self.scale * item_scale;
+        let line_height = terminal.line_height * size;
+        let pad = size * 0.9;
+        let chrome_h = size * 1.9;
+
+        let session = self
+            .inputs
+            .terminals
+            .session(&terminal.source, &terminal.prompt);
+        let screen_bg = terminal
+            .background
+            .or(session.and_then(|session| session.background))
+            .unwrap_or(Color::opaque(15, 17, 22));
+        let screen_fg = terminal
+            .foreground
+            .or(session.and_then(|session| session.foreground))
+            .unwrap_or(Color::opaque(240, 240, 245));
+        let chrome = terminal.chrome.unwrap_or_else(|| lift(screen_bg, 0.12));
+        let screen = (
+            left + pad,
+            top + chrome_h,
+            (final_w - 2.0 * pad).max(0.0),
+            (final_h - chrome_h - pad).max(0.0),
+        );
+        let dots = {
+            let dot_r = size * 0.28;
+            let first = left + pad + dot_r;
+            let step = dot_r * 2.2;
+            let cy = top + chrome_h / 2.0;
+            [
+                (first, cy, dot_r),
+                (first + step, cy, dot_r),
+                (first + 2.0 * step, cy, dot_r),
+            ]
+        };
+        // The window title: the item's, else the recording's.
+        let title = terminal
+            .title
+            .clone()
+            .or_else(|| session.and_then(|session| session.title.clone()))
+            .map(|text| {
+                let spec = TextSpec {
+                    text: text.clone(),
+                    font: terminal.font.clone(),
+                    fallback: terminal.fallback.clone(),
+                    size: size * 0.95,
+                    line_height: size * 1.15,
+                    align: crate::raw::Align::Left,
+                    wrap_width: None,
+                    max_lines: None,
+                };
+                let (width, height) = self.measurer.measure(&spec);
+                TextOp {
+                    x: left + (final_w - width) / 2.0,
+                    y: top + (chrome_h - height) / 2.0,
+                    opacity,
+                    scale: 1.0,
+                    rotation: 0.0,
+                    anchor: Anchor::TopLeft,
+                    text,
+                    font: terminal.font.clone(),
+                    fallback: terminal.fallback.clone(),
+                    size: size * 0.95,
+                    line_height: size * 1.15,
+                    color: screen_fg,
+                    align: crate::raw::Align::Left,
+                    wrap_width: None,
+                    max_lines: None,
+                }
+            });
+
+        // The monospaced advance width, from the measurer that draws.
+        let unit = TextSpec {
+            text: "0".repeat(32),
+            font: terminal.font.clone(),
+            fallback: terminal.fallback.clone(),
+            size,
+            line_height,
+            align: crate::raw::Align::Left,
+            wrap_width: None,
+            max_lines: None,
+        };
+        let (unit_w, _) = self.measurer.measure(&unit);
+        let char_w = unit_w / 32.0;
+        let (sx, sy, sw, sh) = screen;
+        let cols = if char_w > 0.0 {
+            (sw / char_w).floor().max(0.0) as usize
+        } else {
+            0
+        };
+        let rows = if line_height > 0.0 {
+            (sh / line_height).floor().max(0.0) as usize
+        } else {
+            0
+        };
+
+        let mut spans = Vec::new();
+        let mut cursor = None;
+        if let Some(session) = session {
+            let at = session.screen_at(terminal.start + self.t);
+            // The window shows the last lines that fit; the content starts
+            // at the screen's top while the session is shorter than that.
+            let first_visible = at.lines.len().saturating_sub(rows);
+            for (index, line) in at.lines[first_visible..].iter().enumerate() {
+                let mut col = 0usize;
+                for span in &line.spans {
+                    if col >= cols {
+                        break;
+                    }
+                    let taken: String = span.text.chars().take(cols - col).collect();
+                    spans.push(TermSpan {
+                        x: sx + col as f64 * char_w,
+                        y: sy + index as f64 * line_height,
+                        text: taken,
+                        color: span.color,
+                        bold: span.bold,
+                        size,
+                    });
+                    col += span.text.chars().count();
+                }
+            }
+            // The cursor: on when the recording steadies it, when the item
+            // holds it on (`cursor_blink = 0`), or on the even half of the
+            // blink period.
+            let steady = session.cursor_steady || terminal.cursor_blink == 0.0;
+            let on = steady
+                || terminal.cursor_blink > 0.0
+                    && ((self.t / terminal.cursor_blink).floor() as u64) % 2 == 0;
+            let row = at.cursor_row as isize - first_visible as isize;
+            if on && cols > 0 && row >= 0 && (row as usize) < rows {
+                cursor = Some((
+                    sx + (at.cursor_col.min(cols)) as f64 * char_w,
+                    sy + row as f64 * line_height,
+                    char_w,
+                    (line_height * 1.05).min(line_height),
+                ));
+            }
+        }
+
+        TerminalOp {
+            x: left,
+            y: top,
+            w: final_w,
+            h: final_h,
+            radius,
+            opacity,
+            chrome,
+            screen_bg,
+            screen_fg,
+            dot_colors: [
+                Color::opaque(255, 95, 87),
+                Color::opaque(254, 188, 46),
+                Color::opaque(40, 200, 64),
+            ],
+            dots,
+            chrome_h,
+            screen,
+            title,
+            font: terminal.font.clone(),
+            fallback: terminal.fallback.clone(),
+            line_height,
+            spans,
+            cursor,
+            cursor_color: screen_fg,
+        }
+    }
+
+    /// A chart: the spec's geometry at the reveal fraction, laid out in the
+    /// item's final box and offset into the frame. The item's own `scale`
+    /// applies to the whole chart, labels included. A spec the sources do
+    /// not carry plans an empty chart — the binary loads every spec before
+    /// it plans, so only a library user sees one.
+    fn chart(&mut self, chart: &Chart) -> ChartOp {
+        let item_scale = chart.motion.scale.at(self.t);
+        let opacity = chart.motion.opacity.at(self.t);
+        let reveal = chart.reveal.at(self.t).clamp(0.0, 1.0);
+        let box_w = pixels(&chart.w, self.t, self.width) * self.scale;
+        let box_h = pixels(&chart.h, self.t, self.height) * self.scale;
+        let x = pixels(&chart.motion.x, self.t, self.width) * self.scale;
+        let y = pixels(&chart.motion.y, self.t, self.height) * self.scale;
+        let (ax, ay) = chart.motion.anchor.factors();
+        let left = x - box_w * item_scale * ax;
+        let top = y - box_h * item_scale * ay;
+        let final_w = box_w * item_scale;
+        let final_h = box_h * item_scale;
+        let empty = ChartOp {
+            x: left,
+            y: top,
+            w: final_w,
+            h: final_h,
+            opacity,
+            bars: Vec::new(),
+            areas: Vec::new(),
+            polys: Vec::new(),
+            arcs: Vec::new(),
+            grid: Vec::new(),
+            labels: Vec::new(),
+        };
+        let Some(spec) = self.inputs.charts.chart(&chart.source) else {
+            return empty;
+        };
+        let size = chart.size * self.scale * item_scale;
+        let ink = chart.color.unwrap_or(Color::opaque(240, 240, 245));
+        let grid = chart.grid.unwrap_or(Color::opaque(35, 42, 54));
+        let font = chart.font.clone();
+        let fallback = chart.fallback.clone();
+        let measurer = &mut *self.measurer;
+        let geometry = layout_chart(
+            spec,
+            reveal,
+            final_w,
+            final_h,
+            ChartStyle {
+                font_size: size,
+                ink,
+                grid,
+            },
+            &mut |text, size| {
+                measurer
+                    .measure(&TextSpec {
+                        text: text.to_owned(),
+                        font: font.clone(),
+                        fallback: fallback.clone(),
+                        size,
+                        line_height: size * 1.2,
+                        align: crate::raw::Align::Left,
+                        wrap_width: None,
+                        max_lines: None,
+                    })
+                    .0
+            },
+        );
+        let offset = |points: Vec<(f64, f64)>| -> Vec<(f64, f64)> {
+            points
+                .into_iter()
+                .map(|(px, py)| (px + left, py + top))
+                .collect()
+        };
+        let bars = geometry
+            .bars
+            .into_iter()
+            .map(|bar| RectOp {
+                x: bar.x + left,
+                y: bar.y + top,
+                w: bar.w,
+                h: bar.h,
+                radius: 0.0,
+                opacity,
+                scale: 1.0,
+                rotation: 0.0,
+                anchor: Anchor::TopLeft,
+                fill: Some(Fill::Solid(bar.color)),
+                stroke: None,
+            })
+            .collect();
+        let areas = geometry
+            .areas
+            .into_iter()
+            .map(|poly| {
+                // One translucent fill of the series' own color.
+                let fill = Color {
+                    a: 38,
+                    ..poly.color
+                };
+                (offset(poly.points), fill)
+            })
+            .collect();
+        let polys = geometry
+            .polys
+            .into_iter()
+            .map(|poly| (offset(poly.points), poly.color, poly.width))
+            .collect();
+        let arcs = geometry
+            .arcs
+            .into_iter()
+            .map(|arc| {
+                (
+                    arc.cx + left,
+                    arc.cy + top,
+                    arc.r,
+                    arc.hole_r,
+                    arc.start,
+                    arc.sweep,
+                    arc.color,
+                )
+            })
+            .collect();
+        let grid = geometry
+            .grid
+            .into_iter()
+            .map(|line| {
+                (
+                    line.x1 + left,
+                    line.y1 + top,
+                    line.x2 + left,
+                    line.y2 + top,
+                    line.color,
+                    line.width,
+                )
+            })
+            .collect();
+        let labels = geometry
+            .labels
+            .into_iter()
+            .map(|label| TextOp {
+                x: label.x + left,
+                y: label.y + top,
+                opacity,
+                scale: 1.0,
+                rotation: 0.0,
+                anchor: Anchor::TopLeft,
+                text: label.text,
+                font: font.clone(),
+                fallback: fallback.clone(),
+                size: label.size,
+                line_height: label.size * 1.2,
+                color: label.color,
+                align: crate::raw::Align::Left,
+                wrap_width: None,
+                max_lines: None,
+            })
+            .collect();
+        ChartOp {
+            x: left,
+            y: top,
+            w: final_w,
+            h: final_h,
+            opacity,
+            bars,
+            areas,
+            polys,
+            arcs,
+            grid,
+            labels,
         }
     }
 
@@ -434,6 +1037,16 @@ impl Planning<'_> {
                     let op = self.image(image);
                     sizes.push(Size { w: op.w, h: op.h });
                     ops.push(DrawOp::Image(op));
+                }
+                Item::Terminal(terminal) => {
+                    let op = self.terminal(terminal);
+                    sizes.push(Size { w: op.w, h: op.h });
+                    ops.push(DrawOp::Terminal(op));
+                }
+                Item::Chart(chart) => {
+                    let op = self.chart(chart);
+                    sizes.push(Size { w: op.w, h: op.h });
+                    ops.push(DrawOp::Chart(op));
                 }
             }
         }
@@ -500,6 +1113,17 @@ impl Planning<'_> {
                     op.x = position.x + size.w * ax;
                     op.y = position.y + size.h * ay;
                 }
+                DrawOp::Terminal(op) => {
+                    // A terminal scales whole: its content is planned
+                    // inside its final box already, so the container only
+                    // moves the whole window.
+                    let (ax, ay) = op.anchor_factors();
+                    op.shift(position.x + size.w * ax, position.y + size.h * ay);
+                }
+                DrawOp::Chart(op) => {
+                    let (ax, ay) = op.anchor_factors();
+                    op.shift(position.x + size.w * ax, position.y + size.h * ay);
+                }
             }
         }
         let op = ContainerOp {
@@ -546,6 +1170,8 @@ fn shift_ops(ops: &mut [DrawOp], dx: f64, dy: f64) {
                 op.x += dx;
                 op.y += dy;
             }
+            DrawOp::Terminal(op) => op.shift(dx, dy),
+            DrawOp::Chart(op) => op.shift(dx, dy),
             DrawOp::Container(op) => {
                 op.x += dx;
                 op.y += dy;
@@ -857,7 +1483,23 @@ duration = 1.0
     }
 
     fn measured(text: &str, time: f64, scale: f64) -> Result<Option<FramePlan>, LayoutError> {
-        plan_with(&resolved(text), time, scale, &NoImages, &mut FixedMeasurer)
+        plan_with(
+            &resolved(text),
+            time,
+            scale,
+            &Inputs::none(),
+            &mut FixedMeasurer,
+        )
+    }
+
+    /// Inputs whose images answer from `Fixed`, the sizes table the image
+    /// tests plan against.
+    fn fixed_inputs() -> Inputs<'static> {
+        Inputs {
+            images: &Fixed,
+            terminals: &NoTerminals,
+            charts: &NoCharts,
+        }
     }
 
     // Two hashes: the colors `"#0f1116"` would end a one-hash raw string.
@@ -885,7 +1527,7 @@ h = 48
             &resolved(IMAGE_SOURCE),
             0.0,
             1.0,
-            &Fixed,
+            &fixed_inputs(),
             &mut FixedMeasurer,
         )
         .unwrap()
@@ -903,9 +1545,15 @@ h = 48
     #[test]
     fn a_percent_image_width_resolves_against_the_output_width() {
         let text = IMAGE_SOURCE.replace("h = 48", "w = \"20%\"");
-        let plan = plan_with(&resolved(&text), 0.0, 1.0, &Fixed, &mut FixedMeasurer)
-            .unwrap()
-            .unwrap();
+        let plan = plan_with(
+            &resolved(&text),
+            0.0,
+            1.0,
+            &fixed_inputs(),
+            &mut FixedMeasurer,
+        )
+        .unwrap()
+        .unwrap();
         let DrawOp::Image(image) = &plan.ops[0] else {
             panic!("image")
         };
@@ -921,7 +1569,7 @@ h = 48
             &resolved(IMAGE_SOURCE),
             0.0,
             1.0,
-            &NoImages,
+            &Inputs::none(),
             &mut FixedMeasurer,
         )
         .unwrap()
@@ -931,9 +1579,15 @@ h = 48
         };
         assert_eq!((image.w, image.h), (0.0, 0.0));
         let unknown = IMAGE_SOURCE.replace("path = \"logo\"", "path = \"missing\"");
-        let plan = plan_with(&resolved(&unknown), 0.0, 1.0, &Fixed, &mut FixedMeasurer)
-            .unwrap()
-            .unwrap();
+        let plan = plan_with(
+            &resolved(&unknown),
+            0.0,
+            1.0,
+            &fixed_inputs(),
+            &mut FixedMeasurer,
+        )
+        .unwrap()
+        .unwrap();
         let DrawOp::Image(image) = &plan.ops[0] else {
             panic!("image")
         };
@@ -946,9 +1600,15 @@ h = 48
             "id = \"s\"\nduration = 1.0",
             "id = \"s\"\nduration = 1.0\nbackground = { image = \"logo\", fit = \"cover\" }",
         );
-        let plan = plan_with(&resolved(&text), 0.0, 1.0, &Fixed, &mut FixedMeasurer)
-            .unwrap()
-            .unwrap();
+        let plan = plan_with(
+            &resolved(&text),
+            0.0,
+            1.0,
+            &fixed_inputs(),
+            &mut FixedMeasurer,
+        )
+        .unwrap()
+        .unwrap();
         match &plan.background {
             Some(Background::Image { path, fit }) => {
                 assert_eq!(path, "logo");
@@ -964,7 +1624,7 @@ h = 48
             &resolved(IMAGE_SOURCE),
             0.0,
             0.5,
-            &Fixed,
+            &fixed_inputs(),
             &mut FixedMeasurer,
         )
         .unwrap()
@@ -1022,6 +1682,9 @@ y = 200
             DrawOp::Rect(rect) => (rect.x, rect.y),
             DrawOp::Text(text) => (text.x, text.y),
             DrawOp::Image(image) => (image.x, image.y),
+            // A terminal or a chart carries its final top-left on its own.
+            DrawOp::Terminal(window) => (window.x, window.y),
+            DrawOp::Chart(chart) => (chart.x, chart.y),
             DrawOp::Container(nested) => (nested.x, nested.y),
         }
     }

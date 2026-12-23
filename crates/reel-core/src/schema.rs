@@ -110,6 +110,10 @@ mod tests {
         assert!(text.contains("\"rect\""));
         assert!(text.contains("\"text\""));
         assert!(text.contains("\"image\""));
+        // The input layers: the schema an agent loads names them too.
+        assert!(text.contains("\"terminal\""));
+        assert!(text.contains("\"chart\""));
+        assert!(text.contains("\"source\""));
     }
 
     #[test]

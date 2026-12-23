@@ -85,17 +85,119 @@ fn rooted_items_schema(generator: &mut schemars::generate::SchemaGenerator) -> s
     })
 }
 
-/// One drawable item: a rectangle, a piece of text, an image, or a `row` or
-/// `column` container, told apart by its `type`. A container carries its
-/// children; the `type` key names the axis the children run along.
+/// One drawable item: a rectangle, a piece of text, an image, a terminal
+/// window, a chart, or a `row` or `column` container, told apart by its
+/// `type`. A container carries its children; the `type` key names the axis
+/// the children run along.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum RawItem {
     Rect(RawRect),
     Text(RawText),
     Image(RawImage),
+    Terminal(RawTerminal),
+    Chart(RawChart),
     Row(RawContainer),
     Column(RawContainer),
+}
+
+/// A terminal window: a recorded session (an asciicast v2 `.cast` or a VHS
+/// `.tape`) played in a styled window with a title bar, traffic-light dots
+/// and a blinking cursor (design section 13.1). The file is read by the
+/// binary, never by the core, the way an image is.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RawTerminal {
+    /// The session file, relative to the timeline file: `.cast` for
+    /// asciicast v2, `.tape` for a VHS tape. `${vars}` are substituted.
+    pub source: String,
+    /// Where the window sits, in pixels or percents of the output. An item
+    /// inside a container is placed by that container (`INPUT_LAYOUT`).
+    pub x: Option<RawValue>,
+    /// Where the window sits vertically.
+    pub y: Option<RawValue>,
+    /// The window's width, in pixels or percents of the output.
+    pub w: RawValue,
+    /// The window's height.
+    pub h: RawValue,
+    /// The window title. Without it a cast's `title`, else its `command`,
+    /// else no title.
+    pub title: Option<String>,
+    /// The prompt the tape model writes. Default `"$ "`; empty hides it.
+    pub prompt: Option<String>,
+    /// The monospaced face the lines draw in.
+    pub font: String,
+    #[serde(default)]
+    pub fallback: Vec<String>,
+    /// The font size in pixels; default 20.
+    pub size: Option<f64>,
+    /// The line height as a factor of the size; default 1.35.
+    pub line_height: Option<f64>,
+    /// The cursor's blink period, in seconds; default 1. `0` holds it on.
+    pub cursor_blink: Option<f64>,
+    /// The screen's background; default the session's, else `#0f1116`.
+    pub background: Option<RawColor>,
+    /// The screen's default ink; default the session's, else `#f0f0f5`.
+    pub foreground: Option<RawColor>,
+    /// The title bar's color; default the background lifted toward white.
+    pub chrome: Option<RawColor>,
+    /// Rounded corners, in pixels or a percentage of the output width.
+    pub radius: Option<RawValue>,
+    /// A plain number from 0.0 (transparent) to 1.0 (opaque). The percent
+    /// form is rejected: write `0.5`, not `"50%"`.
+    pub opacity: Option<RawValue>,
+    /// A plain zoom factor, 1.0 leaving the size unchanged. The percent
+    /// form is rejected: write `2.0`, not `"200%"`.
+    pub scale: Option<RawValue>,
+    /// Seconds into the session the scene starts at; default 0.
+    pub start: Option<f64>,
+    pub anchor: Option<Anchor>,
+    pub animate: Option<String>,
+    #[serde(default)]
+    #[schemars(schema_with = "raw_keys_schema")]
+    pub keys: Vec<RawKey>,
+}
+
+/// A chart: a JSON spec beside the timeline, animated by `reveal`
+/// keyframes (design section 13.2). The spec file is read by the binary,
+/// never by the core, the way an image is.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RawChart {
+    /// The spec file, relative to the timeline file. `${vars}` are
+    /// substituted.
+    pub source: String,
+    /// Where the chart sits, in pixels or percents of the output. An item
+    /// inside a container is placed by that container (`INPUT_LAYOUT`).
+    pub x: Option<RawValue>,
+    /// Where the chart sits vertically.
+    pub y: Option<RawValue>,
+    /// The chart's width, in pixels or percents of the output.
+    pub w: RawValue,
+    /// The chart's height.
+    pub h: RawValue,
+    /// The face the labels draw in.
+    pub font: String,
+    #[serde(default)]
+    pub fallback: Vec<String>,
+    /// The base label size in pixels; the chart's other text scales from
+    /// it. Default 18.
+    pub size: Option<f64>,
+    /// The label ink; default `#f0f0f5`.
+    pub color: Option<RawColor>,
+    /// The grid-line color; default `#232a36`.
+    pub grid: Option<RawColor>,
+    /// A plain number from 0.0 (transparent) to 1.0 (opaque). The percent
+    /// form is rejected: write `0.5`, not `"50%"`.
+    pub opacity: Option<RawValue>,
+    /// A plain zoom factor, 1.0 leaving the size unchanged. The percent
+    /// form is rejected: write `2.0`, not `"200%"`.
+    pub scale: Option<RawValue>,
+    pub anchor: Option<Anchor>,
+    pub animate: Option<String>,
+    #[serde(default)]
+    #[schemars(schema_with = "raw_keys_schema")]
+    pub keys: Vec<RawKey>,
 }
 
 /// A `row` or `column` container: it places its children in a line, so the
