@@ -261,6 +261,25 @@ Measured in release against the budgets of design section 8, on a quiet machine 
 
 The budgets are enforced, not just recorded: `crates/reel/tests/results_files.rs` runs on every `cargo test --workspace` (the same CI step that runs brain-rt's results-file test), validates every committed file under `benches/results/reel/` against the shared shape, and compares the newest file's numbers against the five budgets of design section 8 — a miss fails the run unless it is recorded as a known miss in that test at the exact value the file states, the way brain-rt keeps its edit-apply miss: the budget stands, the honest number stays committed, and the miss is named in the test and in this table instead of the gate passing silently. Every budget holds in the committed measurement; there are no known misses.
 
+### Against Remotion
+
+The comparison of the design's order of work (section 10, item 8), produced by [benches/reel-vs-remotion.sh](benches/reel-vs-remotion.sh): the same content — `examples/reel/hello.toml` (2.5 s) and `examples/reel/title-sequence.toml` (7.5 s, two scenes, keyframes) — rendered by reel and by Remotion's compositions written to match it. Versions: reel 0.1.0; remotion 4.0.551, @remotion/cli 4.0.551, react 19.3.1, node v22.22.3, ffmpeg 9.1; each tool run the way its authors recommend (Remotion's defaults — h264, crf 18, its browser — and reel's documented settings — libx264, veryfast, crf 18). All four committed files ([render](benches/results/reel/2026-12-23-apple-m4-max-reel-vs-remotion-render.json), [still](benches/results/reel/2026-12-23-apple-m4-max-reel-vs-remotion-still.json), [edit loop](benches/results/reel/2026-12-23-apple-m4-max-reel-vs-remotion-edit-loop.json), [tokens](benches/results/reel/2026-12-23-apple-m4-max-reel-vs-remotion-tokens.json)) carry the method, the repetition counts and the load readings.
+
+**The machine was loaded when this ran**: the one-minute load average sat between 21 and 60 on 16 cores through every timed family (threshold for trust: 8), so every wall time below is **untrusted** — inflated by unrelated work, recorded as measured; the token counts are byte counts and load cannot touch them. Both tools ran under the same conditions; a re-measurement on a quiet machine is wanted before these ratios are quoted anywhere load-sensitive.
+
+| Property, same content in both tools (Apple M4 Max, 16 cores) | reel 0.1.0 | Remotion 4.0.551 | ratio |
+|---|---|---|---|
+| First frame at quarter size, whole process (median of 5) | 5.5 ms | 3,676.98 ms | 668x |
+| Full render, warm, 2.5 s timeline (median of 5) | 29.56 ms | 10,360.8 ms | 350x |
+| Full render, warm, 7.5 s timeline (median of 5) | 35.13 ms | 24,198.28 ms | 689x |
+| Full render, cold, 2.5 s (first render, caches emptied) | 133.83 ms | 22,248.28 ms | 166x |
+| Change one scene's text, re-render the 7.5 s video (median of 5) | 106.94 ms | 29,366.14 ms | 275x |
+| Input an agent writes for the same video, tokens (gpt-tokenizer, o200k) | 359 (hello) / 1,193 (titles) | 658 / 2,045 | 1.8x / 1.7x |
+| Output size, 2.5 s / 7.5 s | 8,169 / 64,829 bytes | 17,040 / 156,071 bytes | 2.1x / 2.4x smaller |
+| Same input rendered twice, byte-identical | yes | yes | — |
+
+Where reel loses, plainly: Remotion renders video and audio layers, real footage, the React ecosystem, CSS, web fonts, canvas and effects through a real browser engine; reel draws rectangles, text and images from a fixed layer set and cannot represent most of what Remotion projects use. Remotion also ships Studio (a visual editor), parameterized inputs and Lambda-scale rendering, none of which reel has or measures here. And the one download this comparison could not avoid: Remotion's own headless-browser download was blocked on this machine's network, so Remotion ran on the locally installed Chrome 159.0.8154.113 through its documented `--browser-executable` fallback, and Remotion's TSX carried explanatory comments whose bytes are counted in the token rows — both recorded in the files.
+
 ### MCP
 
 An agent that runs inside a harness reaches reel without a shell: the crate ships an MCP server, `reel-mcp`, over stdio, behind the crate feature `mcp` — off by default, so users of the CLI alone never compile the SDK. One process per session, started by the harness; no ports, no daemon, no state that matters.
