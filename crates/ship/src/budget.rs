@@ -702,25 +702,25 @@ mod tests {
         let files = load_results(&repo, "brain-rt", &mut errors);
         assert!(errors.is_empty(), "{errors:?}");
         assert_eq!(files.len(), 4);
-        // Newest first: same date everywhere, so the name decides.
-        assert_eq!(files[0].name, "2026-12-22-apple-m4-max-search-floor");
+        // Newest first: the quiet-machine file carries the newest date.
+        assert_eq!(files[0].name, "2026-12-23-apple-m4-max-low-load");
 
-        // Rule engine: budget 1000 ns, newest recorded 1500 ns.
+        // Rule engine: budget 1000 ns, newest recorded 2750 ns.
         let (budget, budget_source) = budget_in(&files, "rule_engine_scan_median").unwrap();
         assert_eq!(budget, 1000.0);
-        assert_eq!(budget_source, "2026-12-22-apple-m4-max-low-load");
+        assert_eq!(budget_source, "2026-12-23-apple-m4-max-low-load");
         let (recorded, _) = recorded_in(&files, "rule_engine_scan_median").unwrap();
-        assert_eq!(recorded, 1500.0);
+        assert_eq!(recorded, 2750.0);
         assert_eq!(
             verdict(recorded, budget, Some(recorded)),
             Verdict::AlreadyOutside
         );
 
-        // Edit application: budget 50 us, newest recorded 184 us.
+        // Edit application: budget 50 us, newest recorded 140.166 us.
         let (budget, _) = budget_in(&files, "edit_apply_10_steps_10kb_median").unwrap();
         assert_eq!(budget, 50.0);
         let (recorded, _) = recorded_in(&files, "edit_apply_10_steps_10kb_median").unwrap();
-        assert_eq!(recorded, 184.0);
+        assert_eq!(recorded, 140.166);
         assert_eq!(
             verdict(recorded, budget, Some(recorded)),
             Verdict::AlreadyOutside
