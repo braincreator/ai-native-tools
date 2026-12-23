@@ -1,8 +1,8 @@
 {
  "tool": "reel",
- "hardware": "Apple M4 Max, 16 cores, 128 GB RAM; macOS 26.3.1; load average 7.87 on 16 cores when the runs started and 7.64 after they finished (both below half the cores); the worse of two rounds",
+ "hardware": "Apple M4 Max, 16 cores, 128 GB RAM; macOS 26.3.1; load average 4.97 on 16 cores when the runs started and 4.89 after they finished (both below half the cores); the worse of two rounds",
  "date": "2026-12-23",
- "command": "cargo bench -p reel-core --bench frame && cargo bench -p reel --bench validate && sh crates/reel/benches/cold_start.sh && sh crates/reel/benches/frame_e2e.sh (bench binaries run in release by cargo bench; the two shell benches time 20 whole-process runs each of target/release/reel, the default-feature build — cold start = reel validate on the two-scene fixture crates/reel/tests/fixtures/timelines/basic.toml, end to end = frame --scale 0.25 --at 1.0 on the same fixture, writing one temporary PNG). One pass, two rounds back to back per property, no re-measurement; the recorded value is the worse of the two rounds (raster_1080p 5.465/5.450, png_1080p 14.806/14.718, font_load 3.989/0.173, validate_30_scenes 2.508/2.444 ms, cold_start_validate 4.8/4.9 ms, frame_scaled_e2e 6.6/6.7 ms; samples count rounds). The design states no budget for font_load_ms — it is measured only; the budget row repeats its measured value there only because the shared shape requires every analog to carry the tool's metrics, so that entry is not a budget, and the gate (crates/reel/tests/results_files.rs, run on every cargo test --workspace) enforces the five budgets of design section 8 against the tool row, not this row",
+ "command": "cargo bench -p reel-core --bench frame && cargo bench -p reel --bench validate && sh crates/reel/benches/cold_start.sh && sh crates/reel/benches/frame_e2e.sh (bench binaries run in release by cargo bench; the two shell benches time 20 whole-process runs each of target/release/reel, the default-feature build — cold start = reel validate on the two-scene fixture crates/reel/tests/fixtures/timelines/basic.toml, end to end = frame --scale 0.25 --at 1.0 on the same fixture, writing one temporary PNG). One pass, two rounds back to back per property, no re-measurement; the recorded value is the worse of the two rounds (raster_1080p 5.196/5.242, png_1080p 13.768/13.919, font_load 0.144/0.149, validate_30_scenes 2.266/2.221 ms, cold_start_validate 4.3/4.1 ms, frame_scaled_e2e 4.9/4.7 ms; samples count rounds). The design states no budget for font_load_ms — it is measured only; it is also the one number that moved for a reason other than load: the file this replaces recorded 3.989 ms on its first round, the cold first read of the font files, 0.173 ms on the second; both rounds here read fonts the OS had cached from a bench run minutes before (first round 0.149 ms, second 0.144 ms), so the recorded value is the warm read. The budget row repeats its measured value there only because the shared shape requires every analog to carry the tool's metrics, so that entry is not a budget, and the gate (crates/reel/tests/results_files.rs, run on every cargo test --workspace) enforces the five budgets of design section 8 against the tool row, not this row",
  "results": [
   {
    "contender": {
@@ -14,37 +14,37 @@
     {
      "metric": "raster_1080p_ms",
      "unit": "ms",
-     "value": 5.47,
+     "value": 5.24,
      "samples": 2
     },
     {
      "metric": "png_1080p_ms",
      "unit": "ms",
-     "value": 14.8,
+     "value": 13.92,
      "samples": 2
     },
     {
      "metric": "font_load_ms",
      "unit": "ms",
-     "value": 3.99,
+     "value": 0.15,
      "samples": 2
     },
     {
      "metric": "validate_30_scenes_ms",
      "unit": "ms",
-     "value": 2.51,
+     "value": 2.27,
      "samples": 2
     },
     {
      "metric": "frame_scaled_e2e_ms",
      "unit": "ms",
-     "value": 6.7,
+     "value": 4.9,
      "samples": 2
     },
     {
      "metric": "cold_start_validate_ms",
      "unit": "ms",
-     "value": 4.9,
+     "value": 4.3,
      "samples": 2
     }
    ]
@@ -71,7 +71,7 @@
     {
      "metric": "font_load_ms",
      "unit": "ms",
-     "value": 3.99,
+     "value": 0.15,
      "samples": 1
     },
     {

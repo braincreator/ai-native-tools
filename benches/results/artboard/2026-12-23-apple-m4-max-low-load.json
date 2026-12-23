@@ -1,6 +1,6 @@
 {
  "tool": "artboard",
- "hardware": "Apple M4 Max, 16 cores, 128 GB RAM; macOS 26.3.1; load average 7.56 on 16 cores when the runs started and 7.93 after they finished, both below the 8 this measurement gates on",
+ "hardware": "Apple M4 Max, 16 cores, 128 GB RAM; macOS 26.3.1; load average 4.56 on 16 cores when the runs started and 4.28 after they finished, both below the 8 this measurement gates on",
  "date": "2026-12-23",
  "command": "cargo bench -p artboard --bench lint_200 && cargo bench -p artboard --bench svg_200 && sh crates/artboard/benches/cold_start.sh && sh crates/artboard/benches/png_e2e.sh (bench binaries run in release by cargo bench; the two shell benches time 20 whole-process runs each of target/release/artboard, the default-feature build — cold start = lint on the poster fixture crates/artboard/tests/fixtures/designs/poster.toml, end to end = png --scale 0.25 on the committed 200-item fixture cards-200.toml, writing one temporary PNG). One pass, warm-up 5 and 50 timed runs per in-process bench, 20 runs per shell bench, median. tools_list_chars is measured by crates/artboard/tests/mcp.rs, which serializes the server's tools/list result the budget test asserts under; the full answer line over the wire, with its JSON-RPC envelope, is 4,133 characters.",
  "results": [
@@ -14,25 +14,25 @@
     {
      "metric": "cold_start_lint_ms",
      "unit": "ms",
-     "value": 4.6,
+     "value": 4.1,
      "samples": 20
     },
     {
      "metric": "lint_200_items_ms",
      "unit": "ms",
-     "value": 5.65,
+     "value": 5.24,
      "samples": 50
     },
     {
      "metric": "svg_200_items_ms",
      "unit": "ms",
-     "value": 6.11,
+     "value": 5.32,
      "samples": 50
     },
     {
      "metric": "png_scaled_e2e_ms",
      "unit": "ms",
-     "value": 12.3,
+     "value": 10.6,
      "samples": 20
     },
     {
