@@ -54,10 +54,6 @@ fn compare_or_update(platform: &str) {
         let _ = writeln!(std::io::stderr(), "{}", missing_notice(platform));
         return;
     }
-    let timeline = format!(
-        "{}/tests/fixtures/timelines/basic.toml",
-        env!("CARGO_MANIFEST_DIR")
-    );
     // The golden frames come from three timelines: the basic one at its
     // three moments, and the terminal and chart fixtures at one each.
     let timelines: Vec<(&str, &str)> = TIMES

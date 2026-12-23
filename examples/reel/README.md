@@ -108,6 +108,9 @@ measurement of `reel` itself is the trusted one, in
 | `reel render hello.toml` (75 frames) | 0.14 s | 39.83 before, 51.57 after — untrusted |
 | `reel render data-cards.toml` (180 frames) | 0.29 s | 39.83 before, 51.57 after — untrusted |
 | `reel render title-sequence.toml` (225 frames) | 0.35 s | 39.83 before, 51.57 after — untrusted |
+| `reel render terminal.toml` (1140 frames, 5 scenes encoded, the input layers) | 5.42 s | 14.94 both readings — untrusted |
+| `reel contact-sheet terminal.toml --scale 0.25` (15 tiles, the input layers) | 0.069 s | 14.94 — untrusted |
+| `reel frame terminal.toml --at 10` (one full-size still, the terminal layer) | 0.048 s | 14.94 — untrusted |
 
 The quiet-machine re-measurement moved the numbers on the reel, brain-rt and
 artboard cards, so the three changed stills, `showcase.mp4` and
