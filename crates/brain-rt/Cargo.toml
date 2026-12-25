@@ -155,6 +155,13 @@ harness = false
 name = "edit_compare"
 harness = false
 
+# cache_key (src/content.rs) stats the graph's files with one fstatat each
+# against the opened root instead of one stat per full path. libc is already
+# in the tree (tokio, notify and ort-sys all link it), so this adds no
+# crate; where fstatat is not read the key keeps its path-based stat.
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
 [dev-dependencies]
 proptest = { workspace = true }
 

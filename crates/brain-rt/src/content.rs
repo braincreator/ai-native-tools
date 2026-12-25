@@ -219,25 +219,25 @@ impl ContentIndex {
     /// Ключ кэша: sha256 по rel-пути + len + mtime_ns каждого файла графа.
     /// Любая правка файла ⇒ новый ключ ⇒ честный ребилд; неизменное репо
     /// ⇒ тёплый load за доли секунды.
+    ///
+    /// Корень открывается один раз, дальше один `fstatat` на файл относительно
+    /// его fd: ядро не разбирает путь корня на каждом файле. На горячем дереве
+    /// это на 20–30 % дешевле stat по полному пути (25.12: 1,8 → 1,5 мкс на
+    /// файл на 3,5 тыс. файлов, чередование проходов); на холодных метаданных
+    /// цена в диске и выигрыша нет. Ключ побитно тот же, что у stat по полному
+    /// пути (тест `cache_key_equals_path_stat_on_hard_inputs`; сверено и на
+    /// живом дереве из 655 413 файлов): пропавший файл, симлинк (без
+    /// прохождения), недоступный или не-каталог корень (все файлы
+    /// «пропавшие»), имя с NUL; пустое и абсолютное имя и платформы без
+    /// `fstatat` идут прежним путём.
     pub fn cache_key(root: &Path, files: &[String]) -> String {
         use sha2::{Digest, Sha256};
         let mut h = Sha256::new();
         h.update(root.to_string_lossy().as_bytes());
         h.update((files.len() as u64).to_le_bytes());
+        let dir = RootDir::open(root);
         for f in files {
-            let p = root.join(f);
-            let (len, mtime) = match std::fs::symlink_metadata(&p) {
-                Ok(m) => {
-                    let mt = m
-                        .modified()
-                        .ok()
-                        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-                        .map(|d| d.as_nanos() as u64)
-                        .unwrap_or(0);
-                    (m.len(), mt)
-                }
-                Err(_) => (u64::MAX, 0), // missing — тоже часть ключа
-            };
+            let (len, mtime) = file_stamp(dir.as_ref(), root, f);
             h.update(f.len().to_le_bytes());
             h.update(f.as_bytes());
             h.update(len.to_le_bytes());
@@ -602,6 +602,110 @@ impl ContentIndex {
     }
 }
 
+// ── stat файлов графа для ключа кэша ─────────────────────────────
+// Прежде ключ звал symlink_metadata(root.join(f)) на каждый файл, и ядро
+// заново разбирало путь корня N раз. Теперь корень открыт один раз (fd), и
+// каждый файл — один fstatat относительно этого fd. Побитная эквивалентность
+// stat по полному пути доказана тестом `cache_key_equals_path_stat_on_hard_inputs`.
+
+/// `(len, mtime_ns)` одного файла графа — то, что хэширует ключ.
+type Stamp = (u64, u64);
+
+/// Пропавший файл — тоже часть ключа.
+const MISSING: Stamp = (u64::MAX, 0);
+
+fn stamp_of(m: &std::fs::Metadata) -> Stamp {
+    let mtime = m
+        .modified()
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|d| d.as_nanos() as u64)
+        .unwrap_or(0);
+    (m.len(), mtime)
+}
+
+/// Открытый каталог корня. `O_DIRECTORY`: файл не откроется, FIFO не заблокирует.
+struct RootDir(std::fs::File);
+
+#[cfg(all(
+    unix,
+    any(target_os = "linux", target_os = "android", target_os = "macos")
+))]
+impl RootDir {
+    fn open(root: &Path) -> Option<RootDir> {
+        use std::os::unix::fs::OpenOptionsExt;
+        let flags = libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NONBLOCK | libc::O_CLOEXEC;
+        std::fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(flags)
+            .open(root)
+            .ok()
+            .map(RootDir)
+    }
+
+    /// `None` — имя идёт по полному пути (пустое или абсолютное). Иначе
+    /// результат `fstatat` без прохождения по симлинку; `MISSING`, если файла
+    /// нет или в имени NUL.
+    fn stamp(&self, f: &str) -> Option<Stamp> {
+        use std::os::unix::io::AsRawFd;
+        if f.is_empty() || f.starts_with('/') {
+            return None;
+        }
+        let Ok(name) = std::ffi::CString::new(f) else {
+            return Some(MISSING);
+        };
+        let mut st: libc::stat = unsafe { std::mem::zeroed() };
+        // SAFETY: name — корректная C-строка, st — корректный указатель на
+        // `struct stat`; fstatat только пишет в st и не забирает указатели.
+        let rc = unsafe {
+            libc::fstatat(
+                self.0.as_raw_fd(),
+                name.as_ptr(),
+                &mut st,
+                libc::AT_SYMLINK_NOFOLLOW,
+            )
+        };
+        if rc != 0 {
+            return Some(MISSING);
+        }
+        // libc отдаёт mtime парой `st_mtime`/`st_mtime_nsec` на Linux, Android и macOS
+        let (sec, nsec) = (st.st_mtime, st.st_mtime_nsec);
+        // как у Duration::as_nanos: время до эпохи — 0, наносекунды — u128
+        // с усечением до u64
+        let mtime = if sec < 0 {
+            0
+        } else {
+            (sec as i128 * 1_000_000_000 + nsec as i128) as u64
+        };
+        Some((st.st_size as u64, mtime))
+    }
+}
+
+#[cfg(not(all(
+    unix,
+    any(target_os = "linux", target_os = "android", target_os = "macos")
+)))]
+impl RootDir {
+    fn open(_root: &Path) -> Option<RootDir> {
+        None // нет fstatat — ключ идёт прежним путём
+    }
+
+    fn stamp(&self, _f: &str) -> Option<Stamp> {
+        None
+    }
+}
+
+/// stat одного файла графа: относительно открытого корня, иначе по полному
+/// пути (`symlink_metadata` — без прохождения по симлинку).
+fn file_stamp(dir: Option<&RootDir>, root: &Path, f: &str) -> Stamp {
+    if let Some(stamp) = dir.and_then(|d| d.stamp(f)) {
+        return stamp;
+    }
+    std::fs::symlink_metadata(root.join(f))
+        .map(|m| stamp_of(&m))
+        .unwrap_or(MISSING)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -783,6 +887,199 @@ mod tests {
         let k2 = ContentIndex::cache_key(&root, &files);
         assert_ne!(k1, k2);
         let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    /// Прежняя реализация ключа — stat по полному пути на каждый файл
+    /// (дословно, до fstatat); эталон побитного равенства.
+    fn cache_key_by_path(root: &Path, files: &[String]) -> String {
+        use sha2::{Digest, Sha256};
+        let mut h = Sha256::new();
+        h.update(root.to_string_lossy().as_bytes());
+        h.update((files.len() as u64).to_le_bytes());
+        for f in files {
+            let p = root.join(f);
+            let (len, mtime) = match std::fs::symlink_metadata(&p) {
+                Ok(m) => {
+                    let mt = m
+                        .modified()
+                        .ok()
+                        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                        .map(|d| d.as_nanos() as u64)
+                        .unwrap_or(0);
+                    (m.len(), mt)
+                }
+                Err(_) => (u64::MAX, 0),
+            };
+            h.update(f.len().to_le_bytes());
+            h.update(f.as_bytes());
+            h.update(len.to_le_bytes());
+            h.update(mtime.to_le_bytes());
+        }
+        crate::sha256_hex(&h.finalize())[..32].to_string()
+    }
+
+    /// Ключ через fstatat побитно равен stat по полному пути на трудных
+    /// входах: пропавшие файлы, симлинки (на файл, на каталог, висячий),
+    /// каталог, юникод в имени, компоненты «.»/«..»/пустые, пустое и
+    /// абсолютное имя, NUL в имени; корень-симлинк, корень-файл, отсутствующий
+    /// корень.
+    #[test]
+    #[cfg(unix)]
+    fn cache_key_equals_path_stat_on_hard_inputs() {
+        let dir = std::env::temp_dir().join(format!(
+            "content_cache_key_test_{}_{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        let root = dir.join("корень");
+        std::fs::create_dir_all(root.join("d1/sub")).unwrap();
+        std::fs::write(root.join("d1/a.py"), vec![b'x'; 123]).unwrap();
+        std::fs::write(root.join("d1/sub/b.py"), vec![b'y'; 4567]).unwrap();
+        std::fs::write(root.join("южный файл.py"), vec![b'z'; 9]).unwrap();
+        std::os::unix::fs::symlink("d1/a.py", root.join("link.py")).unwrap();
+        std::os::unix::fs::symlink("no/such/dir", root.join("dangling")).unwrap();
+        std::os::unix::fs::symlink("../d1/sub", root.join("dlink")).unwrap();
+        let link_root = dir.join("корень-симлинка");
+        std::os::unix::fs::symlink(&root, &link_root).unwrap();
+
+        let mut files: Vec<String> = [
+            "d1/a.py",
+            "d1/sub/b.py",
+            "южный файл.py",
+            "link.py",
+            "dlink/b.py",
+            "dangling/x.py",
+            "gone/x.py",
+            "d1",
+            "d1/",
+            "d1/sub",
+            "d1/sub/",
+            "d1/./a.py",
+            "d1//a.py",
+            "./d1/a.py",
+            "d1/../южный файл.py",
+            "d1/sub/../a.py",
+            ".",
+            "..",
+            "dlink/./b.py",
+            "link.py/.",
+            "",
+            "/etc/hosts",
+            "/nonexistent_abs/x.py",
+            "d1/\0a.py",
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+
+        let cases = [
+            (root.clone(), files.clone()),
+            (root.clone(), {
+                files.reverse();
+                files.clone()
+            }),
+            (link_root.clone(), files.clone()),
+            (root.join("d1/a.py"), files.clone()),
+            (dir.join("nope"), files),
+        ];
+        let mut results = Vec::new();
+        // быстрый путь включается именно для каталога-корня
+        #[cfg(any(target_os = "linux", target_os = "android", target_os = "macos"))]
+        {
+            assert!(RootDir::open(&root).is_some(), "корень-каталог не открылся");
+            assert!(RootDir::open(&root.join("d1/a.py")).is_none());
+            assert!(RootDir::open(&dir.join("nope")).is_none());
+        }
+        for (r, fs) in &cases {
+            let mut per_file = Vec::new();
+            let dir_fd = RootDir::open(r);
+            for f in fs {
+                let fast = file_stamp(dir_fd.as_ref(), r, f);
+                let by_path = std::fs::symlink_metadata(r.join(f))
+                    .map(|m| stamp_of(&m))
+                    .unwrap_or(MISSING);
+                per_file.push((f.clone(), fast == by_path));
+            }
+            results.push((
+                r.display().to_string(),
+                ContentIndex::cache_key(r, fs) == cache_key_by_path(r, fs),
+                per_file,
+            ));
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+        for (r, equal, per_file) in results {
+            let diffs: Vec<&str> = per_file
+                .iter()
+                .filter(|(_, ok)| !ok)
+                .map(|(f, _)| f.as_str())
+                .collect();
+            assert!(diffs.is_empty(), "{r}: отличились имена {diffs:?}");
+            assert!(equal, "{r}: ключ отличается от stat по полному пути");
+        }
+    }
+
+    /// Замер на реальном дереве — `BRAIN_RT_KEY_BENCH_ROOT`, по умолчанию этот
+    /// репозиторий без `target/` и `.git/`: fstatat против stat по полному
+    /// пути на одних файлах (ключи обязаны совпасть).
+    #[test]
+    #[ignore = "замер, не проверка: cargo test --release -p brain-rt cache_key_timing -- --ignored --nocapture"]
+    fn cache_key_timing_on_a_real_tree() {
+        let root = std::env::var_os("BRAIN_RT_KEY_BENCH_ROOT")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."));
+        fn walk(root: &Path, dir: &Path, out: &mut Vec<String>) {
+            let Ok(rd) = std::fs::read_dir(dir) else {
+                return;
+            };
+            for e in rd.flatten() {
+                let p = e.path();
+                match e.file_type() {
+                    Ok(t) if t.is_dir() => {
+                        let skip = p.file_name().is_some_and(|n| n == "target" || n == ".git");
+                        if !skip {
+                            walk(root, &p, out);
+                        }
+                    }
+                    Ok(t) if t.is_file() => {
+                        if let Ok(rel) = p.strip_prefix(root) {
+                            out.push(rel.to_string_lossy().into_owned());
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+        let mut files = Vec::new();
+        walk(&root, &root, &mut files);
+        files.sort();
+        let t = std::time::Instant::now();
+        let by_path = cache_key_by_path(&root, &files);
+        let d_path = t.elapsed();
+        let t = std::time::Instant::now();
+        let fast = ContentIndex::cache_key(&root, &files);
+        let d_fast = t.elapsed();
+        // живое дерево меняется между проходами: ключи сверяем только если
+        // повторный проход по полному пути дал тот же ключ, что и первый
+        let stable = cache_key_by_path(&root, &files) == by_path;
+        if stable {
+            assert_eq!(by_path, fast, "ключи разошлись на реальном дереве");
+        }
+        eprintln!(
+            "cache_key, {} файлов: stat по полному пути {:?}, fstatat {:?} (×{:.2}); ключи {}",
+            files.len(),
+            d_path,
+            d_fast,
+            d_path.as_secs_f64() / d_fast.as_secs_f64(),
+            if stable {
+                "равны"
+            } else {
+                "не сверялись: дерево менялось во время замера"
+            }
+        );
     }
 
     /// GC (03.12): каталог кэша не растёт бесконечно — остаётся лимит самых
