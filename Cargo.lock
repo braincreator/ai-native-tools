@@ -179,6 +179,7 @@ name = "brain-rt"
 version = "0.1.0"
 dependencies = [
  "agent-contract",
+ "libc",
  "notify",
  "ort",
  "proptest",
